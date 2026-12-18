@@ -41,10 +41,26 @@
   .smgrid{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
   .smgrid button{font-size:13px;padding:5px 9px}
   input[type=range]{width:100%;max-width:520px}
+
+  /* ===== v10: editor nuevo, pensado para dedos en tablet ===== */
+  .v10 button{min-height:44px;padding:10px 14px;font-size:16px}
+  .v10 select{font-size:16px;padding:10px;margin:3px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);min-height:44px}
+  .v10bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--border)}
+  #v10Stage{width:100%;height:auto;touch-action:none;display:block}
+  .v10layers{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .v10layer{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--card)}
+  .v10layer.sel{outline:3px solid #ff2d55}
+  .v10layer .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .v10tl{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;-webkit-overflow-scrolling:touch}
+  .v10tl button{min-width:76px;min-height:56px;flex:0 0 auto}
+  .v10row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+  .v10row label{font-size:15px}
+  .v10 input[type=range]{flex:1;min-width:160px;height:36px}
+  .v10 .val{min-width:64px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-<h1>Editor y visualizador de Spritesheets y Spritemaps <small>(v9 · editor adaptable + frame exacto)</small></h1>
+<h1>Editor y visualizador de Spritesheets y Spritemaps <small>(v10 · editor completo + sin estela)</small></h1>
 <p>Hay <b>dos formatos</b> y se confunden fácil. Esta página tiene una pestaña para cada uno, con tu ejemplo real en cada lado.</p>
 <ul>
   <li><b>Spritesheet (clásico):</b> el PNG trae <b>frames completos</b> (el personaje entero en cada cuadro) y un XML dice dónde está cada frame.</li>
@@ -226,6 +242,76 @@
 </div>
 
 
+<div class="card v10" id="v10Editor">
+  <h3 style="margin:4px 0">🆕 Editor v10: crea tu spritemap desde cero</h3>
+  <p class="note">Importa varios sprites, la página los empaqueta en un atlas, los ordenas por capas, los animas en la línea de tiempo y exportas el ZIP con <code>spritemap1.png</code> + <code>spritemap1.json</code> + <code>Animation.json</code>, listo para el juego. Arrastra las piezas con el dedo sobre el lienzo.</p>
+  <div class="v10bar">
+    <button id="v10Undo">↩ Deshacer</button><button id="v10Redo">↪ Rehacer</button>
+    <button id="v10Export">⬇ Exportar ZIP spritemap</button>
+    <button id="v10ToViewer">▶ Probar en el visor</button>
+  </div>
+  <div class="v10row">
+    <label>Modo <select id="v10Mode">
+      <option value="piezas" selected>Piezas por capas (spritemap moderno)</option>
+      <option value="frames">Frames completos tipo spritesheet, en formato spritemap</option>
+    </select></label>
+  </div>
+  <p class="note" id="v10ModeNote">Piezas: cada imagen es una capa (cabeza, brazo, pierna...) y todas se ven juntas en cada frame de la línea de tiempo.</p>
+  <div class="v10row">
+    <label>Nombre <input id="v10Name" type="text" value="mi personaje" style="width:170px"></label>
+    <label>fps <input id="v10Fps" type="number" value="24" min="1" max="60" style="width:70px"></label>
+    <label>Escena <input id="v10StageW" type="number" value="1280" style="width:84px"> × <input id="v10StageH" type="number" value="720" style="width:84px"></label>
+  </div>
+  <p>
+    <button type="button" class="filebtn" onclick="document.getElementById('v10InImgs').click()">📥 Importar sprites (puedes elegir varios)</button>
+    <input type="file" id="v10InImgs" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px" tabindex="-1">
+    <button id="v10Demo">Probar con piezas de ejemplo</button>
+    <button id="v10New">🗑 Proyecto nuevo</button>
+  </p>
+  <p>
+    <button id="v10SaveProj">⬇ Guardar proyecto (.json)</button>
+    <button type="button" class="filebtn" onclick="document.getElementById('v10InProj').click()">📂 Abrir proyecto guardado</button>
+    <input type="file" id="v10InProj" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px" tabindex="-1">
+    <span class="note">El proyecto también se autoguardada en este navegador si cabe.</span>
+  </p>
+  <canvas id="v10Stage" class="checker" width="960" height="540"></canvas>
+  <div class="v10row">
+    <button id="v10Prev">⏮</button><button id="v10Play">▶ Play</button><button id="v10Next">⏭</button>
+    <span id="v10FrameInfo"></span>
+    <label><input type="checkbox" id="v10Onion" checked style="width:auto"> Cebolla (frame anterior transparente)</label>
+  </div>
+  <h4 style="margin:10px 0 2px">Línea de tiempo</h4>
+  <div class="v10tl" id="v10Timeline"></div>
+  <div class="v10row">
+    <button id="v10FrameAdd">+ Frame</button><button id="v10FrameDup">⧉ Duplicar frame</button>
+    <button id="v10FrameDel">🗑 Borrar frame</button>
+    <button id="v10FrameLeft">← Mover</button><button id="v10FrameRight">Mover →</button>
+  </div>
+  <div class="v10row">
+    <label>Nombre del frame <input id="v10FrameName" type="text" style="width:150px"></label>
+    <label>Dura <input id="v10FrameDur" type="number" value="12" min="1" max="999" style="width:70px"> frames</label>
+  </div>
+  <h4 style="margin:10px 0 2px">Capas (la de arriba se dibuja encima)</h4>
+  <div class="v10layers" id="v10Layers"></div>
+  <div id="v10SelBox">
+    <p><b>Capa seleccionada:</b> <span id="v10SelInfo">ninguna, importa sprites primero</span></p>
+    <div class="v10row"><label>Nombre <input id="v10LayerName" type="text" style="width:180px"></label>
+      <button id="v10LayerDup">⧉ Duplicar capa</button><button id="v10LayerDel">🗑 Borrar capa</button></div>
+    <div class="v10row"><label>x</label><input id="v10X" type="range" min="-640" max="640" step="1"><span class="val" id="v10XVal"></span></div>
+    <div class="v10row"><label>y</label><input id="v10Y" type="range" min="-360" max="360" step="1"><span class="val" id="v10YVal"></span></div>
+    <div class="v10row"><label>Escala</label><input id="v10Scale" type="range" min="10" max="300" step="1"><span class="val" id="v10ScaleVal"></span></div>
+    <div class="v10row"><label>Giro</label><input id="v10Rot" type="range" min="-180" max="180" step="1"><span class="val" id="v10RotVal"></span></div>
+    <div class="v10row"><label>Opacidad</label><input id="v10Opacity" type="range" min="0" max="100" step="1"><span class="val" id="v10OpacityVal"></span></div>
+    <div class="v10row">
+      <label><input type="checkbox" id="v10Flip" style="width:auto"> Voltear horizontal (flip)</label>
+      <label><input type="checkbox" id="v10Visible" checked style="width:auto"> Visible en este frame</label>
+      <button id="v10Center">Centrar</button><button id="v10ResetT">Reiniciar transformación</button>
+    </div>
+    <p class="note">Cada frame guarda su propia posición de cada capa: mueve la pieza en un frame, pasa al siguiente y muévela otra vez para animarla. Agregar, borrar o reordenar capas afecta a todos los frames; mover, girar y ocultar es por frame.</p>
+  </div>
+  <p id="v10Info" class="note">Sin sprites todavía. Importa varios o toca «Probar con piezas de ejemplo».</p>
+</div>
+
 <h2>3 · La animación: el personaje armado en vivo</h2>
 <p>Esto no es un flipbook: el dibujo de abajo se <b>arma de verdad parte por parte</b>, leyendo la línea de tiempo del <code>Animation.json</code> (símbolos, matrices y puntos de registro). Dale a play:</p>
 <div>
@@ -282,6 +368,17 @@ btnTheme.onclick=()=>setTheme(document.documentElement.getAttribute("data-theme"
 /* Velocidad de las animaciones (0-60 fps, por defecto 24): afecta a los dos reproductores */
 let fpsNow=24;
 function fpsDelay(){ return fpsNow>0 ? 1000/fpsNow : 0; }
+// v10: reinicia TODO el estado de dibujo (alfa, fusión, filtro, sombra, transform)
+// y limpia el canvas. Sin esto, un alfa o una fusión (humo/screen/overlay) de un
+// frame o ejemplo anterior se quedaba pegado y dejaba estela/transparencia.
+function resetCanvasCtx(ctx,cv){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation="source-over";
+  try{ ctx.filter="none"; }catch(e){}
+  ctx.shadowBlur=0; ctx.shadowColor="transparent";
+  if(cv) ctx.clearRect(0,0,cv.width,cv.height);
+}
 
 /* ===== PESTAÑA 1: SPRITESHEETS (bottomBop, igual que antes) ===== */
 const BOTTOMBOP_FRAMES=[
@@ -414,7 +511,7 @@ function drawSheetFrame(ctx, f, destX, destY, scale){ // dibuja un frame clásic
 function drawAnim(){
   const idxs=curSheetIdxs(); if(!idxs.length) return;
   const fi=idxs[ai%idxs.length], f=FRAMES[fi];
-  cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height);
+  resetCanvasCtx(cx,cv);
   cx.setTransform(SHEET_FIT.s,0,0,SHEET_FIT.s,SHEET_FIT.tx,SHEET_FIT.ty);
   drawSheetFrame(cx, f, 0, 0, 1);
   document.getElementById("animInfo").textContent="Frame "+(ai+1)+"/"+idxs.length+" — "+f.n+" · animación "+ANIMS[curAnim].name+" · pose "+f.pose+(ai>0&&FRAMES[idxs[ai-1]].pose===f.pose?" (repetida)":"");
@@ -823,6 +920,24 @@ let TL_LAYERS=[], labelLayer=null, mainLayer=null, contentLayers=[], SECTIONS=[]
 let SM_LABEL="BF"; // nombre corto del personaje cargado, para los textos
 let smImgW=1011, smImgH=577; // tamaño del PNG actual (ejemplo BF: 1011×577)
 let FITBOX=null, FIT=null;
+let smImgLoading=true, smImgToken=0; // v10: mientras carga la imagen nueva NO se dibuja la anterior (eso era la estela al cambiar de ejemplo)
+function smClearCanvases(){
+  try{ resetCanvasCtx(smAx,smAc); }catch(e){}
+  try{ resetCanvasCtx(smCx,smCv); smCx.fillStyle="#999999"; smCx.fillRect(0,0,smCv.width,smCv.height); }catch(e){}
+  try{ const pv=document.getElementById("edPreview"); resetCanvasCtx(pv.getContext("2d"),pv); }catch(e){}
+}
+function smBeginImageSwap(){ smImgToken++; smImgLoading=true; smClearCanvases(); }
+function smFinishImageSwap(src){
+  const t=smImgToken;
+  SM_IMG.onload=()=>{ if(t!==smImgToken) return; smImgLoading=false;
+    resetCanvasCtx(smAx,smAc); resetCanvasCtx(smCx,smCv);
+    drawSmAtlas(); drawSMFrame(smFrame); edSyncSelection(); };
+  SM_IMG.onerror=()=>{ if(t!==smImgToken) return; smImgLoading=false; smClearCanvases(); };
+  SM_IMG.src=src;
+  if(SM_IMG.complete && SM_IMG.naturalWidth && (SM_IMG.currentSrc===src || SM_IMG.src===src)){
+    smImgLoading=false; drawSmAtlas(); drawSMFrame(smFrame); edSyncSelection();
+  }
+}
 function rootMX(){ const sti=SM_ANIM.AN.STI; return sti&&sti.SI ? matOf(sti.SI) : [1,0,0,1,0,0]; } // matriz raíz; si el archivo no trae STI, identidad
 function rootSymName(){ // nombre del símbolo raíz de la escena (cuando el primer elemento no es un SI)
   const an=SM_ANIM&&SM_ANIM.AN;
@@ -941,6 +1056,7 @@ function drawSI(ctx, si, parentLf, keyI){
   ctx.restore();
 }
 function drawASI(ctx, asi){ // hoja: dibuja el sprite del atlas
+  if(smImgLoading) return; // v10: nunca dibujar con la imagen del ejemplo anterior
   const sp=SPRITE_BY_NAME[asi.N]; if(!sp) return;
   const m=matOf(asi);
   ctx.save();
@@ -1001,7 +1117,7 @@ function edUpdateResInfo(){
 function edSyncSelection(){
   const info=document.getElementById("edSelInfo");
   const pv=document.getElementById("edPreview"), pc=pv.getContext("2d");
-  pc.clearRect(0,0,pv.width,pv.height);
+  resetCanvasCtx(pc,pv);
   if(smSel<0 || !SPRITES[smSel]){ info.textContent="toca una parte en el atlas o su botón"; return; }
   const sp=SPRITES[smSel], lg=edLogicalSize(sp);
   info.textContent='pieza "'+sp.name+'" · rectángulo x='+sp.x+' y='+sp.y+' w='+sp.w+' h='+sp.h+
@@ -1201,9 +1317,9 @@ document.getElementById("edBtnRestore").onclick=()=>{
     SM_ANIM=JSON.parse(edOrigState.anim); SM_ANIM_RAW=JSON.parse(edOrigState.animRaw);
     SYMS={}; SM_ANIM.SD.S.forEach(sy=>{SYMS[sy.SN]=sy;});
   }
-  SM_IMG.src=edOriginalSrc;
+  smBeginImageSwap();
   FITBOX=collectBox(); FIT=computeFit(); buildSpriteBtns(); buildLeafTable(); edUpdateResInfo();
-  if(SM_IMG.complete && SM_IMG.naturalWidth){ drawSmAtlas(); drawSMFrame(smFrame); edSyncSelection(); }
+  smFinishImageSwap(edOriginalSrc);
   edNote("Atlas restaurado al original: imagen, rectángulos, resolución y Animation.json como al cargar.");
 };
 
@@ -1503,7 +1619,8 @@ document.getElementById("smFitAll").onclick=()=>setFitMode("todo");
 const smAc=document.getElementById("smAtlasCanvas"), smAx=smAc.getContext("2d");
 let smSel=-1;
 function drawSmAtlas(){
-  smAx.clearRect(0,0,smAc.width,smAc.height);
+  resetCanvasCtx(smAx,smAc);
+  if(smImgLoading){ smAx.fillStyle="#888"; smAx.font="bold 28px system-ui"; smAx.fillText("Cargando atlas…",16,40); return; }
   smAx.drawImage(edSrc(),0,0,smAc.width,smAc.height);
   SPRITES.forEach((sp,i)=>{
     smAx.strokeStyle = i===smSel ? "#ff2d55" : "#007aff";
@@ -1609,8 +1726,9 @@ function computeFit(){
   return {s:s, tx: smCv.width/2 - (box.x0+box.x1)/2*s, ty: smCv.height/2 - (box.y0+box.y1)/2*s};
 }
 function drawSMFrame(f){
-  smCx.setTransform(1,0,0,1,0,0);
+  resetCanvasCtx(smCx,smCv); // v10: limpia y reinicia alfa/fusión/filtro, sin estela
   smCx.fillStyle=BGC; smCx.fillRect(0,0,smCv.width,smCv.height); // color de fondo del MD (BGC)
+  if(smImgLoading){ smCx.fillStyle="#333"; smCx.font="bold 22px system-ui"; smCx.fillText("Cargando…",16,36); return; }
   smCx.setTransform(FIT.s,0,0,FIT.s,FIT.tx,FIT.ty); // auto-ajuste centrado a todos los frames
   const sec=sectionAt(f);
   const root=rootMX(); // en BF [1,0,0,1,640,360]: centro del escenario
@@ -1627,6 +1745,8 @@ function drawSMFrame(f){
     }
   }
   smCx.restore();
+  smCx.setTransform(1,0,0,1,0,0); smCx.globalAlpha=1;
+  smCx.globalCompositeOperation="source-over"; try{ smCx.filter="none"; }catch(e){}
   const el0=frameElAt(mainLayer, f);
   document.getElementById("smFrameInfo").textContent =
     "Frame "+f+"/"+(TOTAL_FRAMES-1)+" · sección "+sec.name+" ("+sec.start+"–"+(sec.start+sec.dur-1)+") · símbolo "+((el0&&el0.SI)?el0.SI.SN:(sec.sym||rootSymName()||"—"))+" · "+fpsNow+" fps";
@@ -1699,8 +1819,8 @@ function buildLeafTable(){
 
 deriveSpritemap(); // arranque: ejemplo BF
 /* Arranque del visor de spritemaps (espera a que cargue la imagen) */
-SM_IMG.onload=()=>{ drawSmAtlas(); drawSMFrame(smFrame); edSyncSelection(); };
-if(SM_IMG.complete && SM_IMG.naturalWidth){ drawSmAtlas(); drawSMFrame(0); }
+SM_IMG.onload=()=>{ smImgLoading=false; resetCanvasCtx(smAx,smAc); resetCanvasCtx(smCx,smCv); drawSmAtlas(); drawSMFrame(smFrame); edSyncSelection(); };
+if(SM_IMG.complete && SM_IMG.naturalWidth){ smImgLoading=false; drawSmAtlas(); drawSMFrame(0); }
 
 /* ===== Cargar otros spritemaps (PNG + atlas JSON + Animation.json) ===== */
 let smPending={png:null,atlas:null,anim:null};
@@ -1767,8 +1887,9 @@ function applyLoadedSpritemap(atlasObj, animObj, imgInfo){
   smImgW=imgInfo.w; smImgH=imgInfo.h;
   smAc.width=smImgW; smAc.height=smImgH;
   if(smPlaying){ clearInterval(smTimer); smPlaying=false; document.getElementById("smBtnPlay").textContent="▶ Play"; }
+  smBeginImageSwap(); // v10: limpia antes de derivar, no se dibuja la imagen anterior
   deriveSpritemap();
-  SM_IMG.src=imgInfo.url; // al cargar, el onload redibuja el atlas y el frame 0
+  smFinishImageSwap(imgInfo.url); // al cargar, el onload redibuja el atlas y el frame 0
   return {ok:true, name:(animObj.AN&&animObj.AN.N)||(animObj.MD&&animObj.MD.N)||"sin nombre"};
 }
 function smTryApply(){
@@ -1814,8 +1935,9 @@ function loadExample(key){
   smPending={png:null,atlas:null,anim:null};
   ["smInPng","smInAtlas","smInAnim"].forEach(id=>{document.getElementById(id).value="";});
   ["smPngName","smAtlasName","smAnimName"].forEach(id=>{document.getElementById(id).textContent="sin archivo";});
+  smBeginImageSwap(); // v10: limpia antes de derivar, sin estela del ejemplo anterior
   deriveSpritemap();
-  SM_IMG.src=ex.img;
+  smFinishImageSwap(ex.img);
   smLoadNote("Ejemplo de "+ex.label+" cargado: "+SPRITES.length+" partes, "+TOTAL_FRAMES+" frames, "+FPS_NATIVE+" fps.");
 }
 document.getElementById("smBtnBF").onclick=()=>loadExample("BF");
@@ -1837,6 +1959,625 @@ function restartPlayTimers(){
 }
 const fpsRange=document.getElementById("fpsRange"), fpsVal=document.getElementById("fpsVal");
 fpsRange.oninput=()=>{ fpsNow=+fpsRange.value; fpsVal.textContent=fpsNow+" fps"; restartPlayTimers(); };
+
+/* ===== v10: editor nuevo desde cero (capas + línea de tiempo + exportar spritemap) =====
+   Modelo: capas (una imagen cada una) compartidas por todos los frames;
+   cada frame guarda la transformación de cada capa. Modo "frames": cada imagen
+   importada crea su frame completo (solo esa capa visible), como un spritesheet
+   clásico pero exportado en formato spritemap moderno. */
+let v10={mode:"piezas",name:"mi personaje",fps:24,stageW:1280,stageH:720,
+  cur:0,sel:null,layers:[],frames:[{name:"idle",dur:12,state:{}}],
+  playing:false,timer:null};
+let v10Imgs={}; // id -> {img,w,h,name,src}
+let v10Seq=1, v10UndoStack=[], v10RedoStack=[], v10PendingSnap=null;
+const v10Cv=document.getElementById("v10Stage"), v10Cx=v10Cv.getContext("2d");
+function v10El(id){ return document.getElementById(id); }
+function v10Note(t){ v10El("v10Info").textContent=t; }
+function v10DefSt(){ return {x:0,y:0,scale:1,rot:0,opacity:1,flip:false,visible:true}; }
+function v10St(fi,layer){
+  const fr=v10.frames[fi]; if(!fr.state[layer.id]) fr.state[layer.id]=v10DefSt();
+  return fr.state[layer.id];
+}
+function v10CurSt(layer){ return v10St(v10.cur,layer); }
+function v10SelLayer(){ return v10.layers.find(l=>l.id===v10.sel)||null; }
+function v10Snapshot(){
+  return JSON.stringify({mode:v10.mode,name:v10.name,fps:v10.fps,stageW:v10.stageW,
+    stageH:v10.stageH,cur:v10.cur,sel:v10.sel,layers:v10.layers,frames:v10.frames});
+}
+function v10Restore(snap){
+  const o=JSON.parse(snap);
+  v10.mode=o.mode; v10.name=o.name; v10.fps=o.fps; v10.stageW=o.stageW; v10.stageH=o.stageH;
+  v10.cur=Math.min(o.cur,o.frames.length-1); v10.sel=o.sel;
+  v10.layers=o.layers; v10.frames=o.frames;
+  v10SyncInputs(); v10Refresh();
+}
+function v10PushHistory(){
+  v10UndoStack.push(v10Snapshot());
+  if(v10UndoStack.length>50) v10UndoStack.shift();
+  v10RedoStack=[];
+}
+function v10Undo(){
+  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v10."); return; }
+  v10RedoStack.push(v10Snapshot()); v10Restore(v10UndoStack.pop());
+  v10Note("↩ Deshecho.");
+}
+function v10Redo(){
+  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v10."); return; }
+  v10UndoStack.push(v10Snapshot()); v10Restore(v10RedoStack.pop());
+  v10Note("↪ Rehecho.");
+}
+v10El("v10Undo").onclick=v10Undo;
+v10El("v10Redo").onclick=v10Redo;
+// Historial para sliders/inputs: foto al tocar, se guarda al soltar (change)
+function v10BindHistory(el){
+  const grab=()=>{ v10PendingSnap=v10Snapshot(); };
+  el.addEventListener("pointerdown",grab);
+  el.addEventListener("focus",grab);
+  el.addEventListener("change",()=>{
+    if(v10PendingSnap && v10PendingSnap!==v10Snapshot()){
+      v10UndoStack.push(v10PendingSnap);
+      if(v10UndoStack.length>50) v10UndoStack.shift();
+      v10RedoStack=[];
+    }
+    v10PendingSnap=null; v10Autosave();
+  });
+}
+function v10Fit(){ return Math.min(v10Cv.width/v10.stageW, v10Cv.height/v10.stageH); }
+function v10DrawFrameLayers(fi,alphaMul){
+  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  for(const layer of v10.layers){ // de abajo hacia arriba
+    const im=v10Imgs[layer.imgId]; if(!im) continue;
+    const st=v10St(fi,layer); if(!st.visible) continue;
+    v10Cx.save();
+    v10Cx.translate(cx+st.x*fit, cy+st.y*fit);
+    v10Cx.rotate(st.rot*Math.PI/180);
+    v10Cx.scale(st.scale*fit*(st.flip?-1:1), st.scale*fit);
+    v10Cx.globalAlpha=Math.max(0,Math.min(1,st.opacity))*alphaMul;
+    v10Cx.drawImage(im.img,-im.w/2,-im.h/2,im.w,im.h);
+    v10Cx.restore();
+  }
+}
+function v10Draw(){
+  resetCanvasCtx(v10Cx,v10Cv);
+  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  v10Cx.strokeStyle="#888"; v10Cx.lineWidth=2;
+  v10Cx.strokeRect(cx-v10.stageW*fit/2, cy-v10.stageH*fit/2, v10.stageW*fit, v10.stageH*fit);
+  v10Cx.strokeStyle="rgba(255,45,85,.6)"; v10Cx.lineWidth=1;
+  v10Cx.beginPath(); v10Cx.moveTo(cx-14,cy); v10Cx.lineTo(cx+14,cy);
+  v10Cx.moveTo(cx,cy-14); v10Cx.lineTo(cx,cy+14); v10Cx.stroke();
+  if(v10El("v10Onion").checked && v10.frames.length>1 && v10.cur>0)
+    v10DrawFrameLayers(v10.cur-1,0.3); // cebolla
+  v10DrawFrameLayers(v10.cur,1);
+  const sel=v10SelLayer();
+  if(sel && v10Imgs[sel.imgId]){
+    const st=v10CurSt(sel), im=v10Imgs[sel.imgId];
+    v10Cx.save();
+    v10Cx.translate(cx+st.x*fit, cy+st.y*fit);
+    v10Cx.rotate(st.rot*Math.PI/180);
+    v10Cx.strokeStyle="#ff2d55"; v10Cx.lineWidth=3;
+    v10Cx.strokeRect(-im.w*st.scale*fit/2,-im.h*st.scale*fit/2,
+                     im.w*st.scale*fit, im.h*st.scale*fit);
+    v10Cx.restore();
+  }
+  v10Cx.globalAlpha=1; v10Cx.globalCompositeOperation="source-over";
+  const fr=v10.frames[v10.cur];
+  v10El("v10FrameInfo").textContent="Frame "+(v10.cur+1)+"/"+v10.frames.length+
+    " · "+fr.name+" · dura "+fr.dur+" · "+v10.layers.length+" capa(s)";
+}
+function v10BuildLayers(){
+  const box=v10El("v10Layers"); box.innerHTML="";
+  if(!v10.layers.length){
+    box.innerHTML='<p class="note">Sin capas todavía.</p>'; return;
+  }
+  [...v10.layers].reverse().forEach(layer=>{ // arriba = encima
+    const row=document.createElement("div");
+    row.className="v10layer"+(layer.id===v10.sel?" sel":"");
+    const st=v10CurSt(layer);
+    const eye=document.createElement("button");
+    eye.textContent=st.visible?"👁":"🚫"; eye.title="Visible en este frame";
+    eye.onclick=()=>{ v10PushHistory(); st.visible=!st.visible; v10Refresh(); v10Autosave(); };
+    const nm=document.createElement("button");
+    nm.className="nm"; nm.textContent=layer.name;
+    nm.onclick=()=>{ v10.sel=layer.id; v10Refresh(); };
+    const up=document.createElement("button"); up.textContent="▲"; up.title="Subir capa";
+    up.onclick=()=>v10MoveLayer(layer.id,1);
+    const dn=document.createElement("button"); dn.textContent="▼"; dn.title="Bajar capa";
+    dn.onclick=()=>v10MoveLayer(layer.id,-1);
+    row.appendChild(eye); row.appendChild(nm); row.appendChild(up); row.appendChild(dn);
+    box.appendChild(row);
+  });
+}
+function v10MoveLayer(id,dir){
+  const i=v10.layers.findIndex(l=>l.id===id), j=i+dir;
+  if(i<0||j<0||j>=v10.layers.length) return;
+  v10PushHistory();
+  const t=v10.layers[i]; v10.layers[i]=v10.layers[j]; v10.layers[j]=t;
+  v10Refresh(); v10Autosave();
+}
+function v10BuildTimeline(){
+  const box=v10El("v10Timeline"); box.innerHTML="";
+  v10.frames.forEach((fr,i)=>{
+    const b=document.createElement("button");
+    b.textContent=(i+1)+". "+fr.name+"\n("+fr.dur+")";
+    b.style.whiteSpace="pre-line";
+    if(i===v10.cur) b.classList.add("on");
+    b.onclick=()=>{ v10Stop(); v10.cur=i; v10Refresh(); };
+    box.appendChild(b);
+  });
+}
+function v10SyncSel(){
+  const sel=v10SelLayer();
+  v10El("v10SelInfo").textContent=sel?sel.name:"ninguna, importa sprites primero";
+  const dis=!sel;
+  ["v10LayerName","v10X","v10Y","v10Scale","v10Rot","v10Opacity","v10Flip","v10Visible",
+   "v10LayerDup","v10LayerDel","v10Center","v10ResetT"].forEach(id=>{ v10El(id).disabled=dis; });
+  if(!sel) return;
+  const st=v10CurSt(sel);
+  v10El("v10LayerName").value=sel.name;
+  v10El("v10X").value=st.x; v10El("v10XVal").textContent=Math.round(st.x)+" px";
+  v10El("v10Y").value=st.y; v10El("v10YVal").textContent=Math.round(st.y)+" px";
+  v10El("v10Scale").value=Math.round(st.scale*100);
+  v10El("v10ScaleVal").textContent=Math.round(st.scale*100)+" %";
+  v10El("v10Rot").value=st.rot; v10El("v10RotVal").textContent=Math.round(st.rot)+"°";
+  v10El("v10Opacity").value=Math.round(st.opacity*100);
+  v10El("v10OpacityVal").textContent=Math.round(st.opacity*100)+" %";
+  v10El("v10Flip").checked=!!st.flip;
+  v10El("v10Visible").checked=!!st.visible;
+}
+function v10SyncInputs(){
+  v10El("v10Mode").value=v10.mode;
+  v10El("v10Name").value=v10.name;
+  v10El("v10Fps").value=v10.fps;
+  v10El("v10StageW").value=v10.stageW;
+  v10El("v10StageH").value=v10.stageH;
+  v10ModeNote();
+}
+function v10ModeNote(){
+  v10El("v10ModeNote").textContent = v10.mode==="frames"
+    ? "Frames completos: cada imagen importada crea su propio frame (como un spritesheet clásico), pero se exporta en formato spritemap moderno, sin XML."
+    : "Piezas: cada imagen es una capa (cabeza, brazo, pierna...) y todas se ven juntas en cada frame de la línea de tiempo.";
+}
+function v10Refresh(){
+  const fr=v10.frames[v10.cur];
+  v10El("v10FrameName").value=fr.name;
+  v10El("v10FrameDur").value=fr.dur;
+  v10BuildLayers(); v10BuildTimeline(); v10SyncSel(); v10Draw();
+}
+function v10AddImages(list){ // list: [{name,src,img,w,h}]
+  if(!list.length) return;
+  v10PushHistory();
+  const firstNewFrame=v10.frames.length;
+  list.forEach((it,k)=>{
+    const imgId="img"+(v10Seq++);
+    v10Imgs[imgId]=it;
+    const layer={id:"layer"+(v10Seq++),name:it.name.replace(/\.[^.]+$/,""),imgId:imgId};
+    v10.layers.push(layer);
+    if(v10.mode==="frames"){
+      // cada imagen = un frame completo, solo ella visible
+      v10.frames.forEach(fr=>{ fr.state[layer.id]=Object.assign(v10DefSt(),{visible:false}); });
+      const reuse=(v10.layers.length===1 && v10.frames.length===1 &&
+                   !Object.keys(v10.frames[0].state).some(id=>id!==layer.id));
+      const fr=reuse?v10.frames[0]:{name:layer.name,dur:6,state:{}};
+      if(reuse){ fr.name=layer.name; fr.dur=6; }
+      v10.layers.forEach(l=>{ fr.state[l.id]=Object.assign(v10DefSt(),{visible:l.id===layer.id}); });
+      if(!reuse) v10.frames.push(fr);
+      if(k===0) v10.cur=reuse?0:firstNewFrame;
+    }else{
+      v10.frames.forEach((fr,fi)=>{
+        fr.state[layer.id]=Object.assign(v10DefSt(),{x:k*24,y:k*24});
+      });
+    }
+    v10.sel=layer.id;
+  });
+  v10Refresh(); v10Autosave();
+  v10Note("✅ "+list.length+" sprite(s) importado(s). Total: "+v10.layers.length+
+    " capa(s), "+v10.frames.length+" frame(s). Arrastra en el lienzo para acomodar.");
+}
+function v10ReadFiles(files){
+  const arr=[...files].filter(f=>/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name));
+  if(!arr.length){ v10Note("❌ No elegiste imágenes."); return; }
+  v10Note("Cargando "+arr.length+" imagen(es)…");
+  Promise.all(arr.map(f=>new Promise(res=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>res({name:f.name,src:r.result,img:im,
+                         w:im.naturalWidth,h:im.naturalHeight});
+      im.onerror=()=>res(null);
+      im.src=r.result;
+    };
+    r.onerror=()=>res(null);
+    r.readAsDataURL(f);
+  }))).then(list=>{
+    const ok=list.filter(Boolean);
+    if(!ok.length){ v10Note("❌ No se pudo leer ninguna imagen."); return; }
+    v10AddImages(ok);
+  });
+}
+v10El("v10InImgs").onchange=e=>{ v10ReadFiles(e.target.files); e.target.value=""; };
+v10El("v10Mode").onchange=e=>{ v10.mode=e.target.value; v10ModeNote(); v10Autosave();
+  v10Note(v10.mode==="frames"
+    ? "Modo frames completos: lo próximo que importes crea un frame por imagen."
+    : "Modo piezas por capas: lo próximo que importes se suma como capas."); };
+[["v10Name",v=>{v10.name=v||"mi personaje";}],
+ ["v10Fps",v=>{v10.fps=Math.max(1,Math.min(60,+v||24));}],
+ ["v10StageW",v=>{v10.stageW=Math.max(16,+v||1280); v10Draw();}],
+ ["v10StageH",v=>{v10.stageH=Math.max(16,+v||720); v10Draw();}]
+].forEach(([id,fn])=>{
+  const el=v10El(id); v10BindHistory(el);
+  el.addEventListener("input",()=>fn(el.value));
+});
+v10El("v10FrameName").addEventListener("input",e=>{
+  v10.frames[v10.cur].name=e.target.value||"frame"; v10BuildTimeline(); v10Draw();
+});
+v10BindHistory(v10El("v10FrameName"));
+v10El("v10FrameDur").addEventListener("input",e=>{
+  v10.frames[v10.cur].dur=Math.max(1,Math.min(999,+e.target.value||1));
+  v10BuildTimeline(); v10Draw();
+});
+v10BindHistory(v10El("v10FrameDur"));
+v10El("v10LayerName").addEventListener("input",e=>{
+  const sel=v10SelLayer(); if(!sel) return;
+  sel.name=e.target.value||sel.name; v10BuildLayers(); v10SyncSel();
+});
+v10BindHistory(v10El("v10LayerName"));
+[["v10X","x",v=>+v],["v10Y","y",v=>+v],["v10Scale","scale",v=>+v/100],
+ ["v10Rot","rot",v=>+v],["v10Opacity","opacity",v=>+v/100]].forEach(([id,key,fn])=>{
+  const el=v10El(id); v10BindHistory(el);
+  el.addEventListener("input",()=>{
+    const sel=v10SelLayer(); if(!sel) return;
+    v10CurSt(sel)[key]=fn(el.value); v10SyncSel(); v10Draw();
+  });
+});
+v10El("v10Flip").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
+  v10PushHistory(); v10CurSt(s).flip=e.target.checked; v10Draw(); v10Autosave(); };
+v10El("v10Visible").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
+  v10PushHistory(); v10CurSt(s).visible=e.target.checked; v10Refresh(); v10Autosave(); };
+v10El("v10Onion").onchange=()=>v10Draw();
+v10El("v10Center").onclick=()=>{ const s=v10SelLayer(); if(!s)return;
+  v10PushHistory(); const st=v10CurSt(s); st.x=0; st.y=0; v10Refresh(); v10Autosave(); };
+v10El("v10ResetT").onclick=()=>{ const s=v10SelLayer(); if(!s)return;
+  v10PushHistory(); v10.frames[v10.cur].state[s.id]=v10DefSt(); v10Refresh(); v10Autosave(); };
+v10El("v10LayerDup").onclick=()=>{
+  const s=v10SelLayer(); if(!s) return;
+  v10PushHistory();
+  const copy={id:"layer"+(v10Seq++),name:s.name+" copia",imgId:s.imgId};
+  v10.layers.splice(v10.layers.indexOf(s)+1,0,copy);
+  v10.frames.forEach(fr=>{
+    fr.state[copy.id]=Object.assign({},fr.state[s.id]||v10DefSt());
+    fr.state[copy.id].x+=24; fr.state[copy.id].y+=24;
+  });
+  v10.sel=copy.id; v10Refresh(); v10Autosave();
+};
+v10El("v10LayerDel").onclick=()=>{
+  const s=v10SelLayer(); if(!s) return;
+  v10PushHistory();
+  v10.layers=v10.layers.filter(l=>l.id!==s.id);
+  v10.frames.forEach(fr=>{ delete fr.state[s.id]; });
+  v10.sel=v10.layers.length?v10.layers[v10.layers.length-1].id:null;
+  v10Refresh(); v10Autosave();
+};
+// Línea de tiempo
+v10El("v10FrameAdd").onclick=()=>{
+  v10PushHistory();
+  const copy=JSON.parse(JSON.stringify(v10.frames[v10.cur]));
+  copy.name="frame "+(v10.frames.length+1);
+  v10.frames.splice(v10.cur+1,0,copy); v10.cur++;
+  v10Refresh(); v10Autosave();
+};
+v10El("v10FrameDup").onclick=()=>{
+  v10PushHistory();
+  const copy=JSON.parse(JSON.stringify(v10.frames[v10.cur]));
+  copy.name=v10.frames[v10.cur].name+" copia";
+  v10.frames.splice(v10.cur+1,0,copy); v10.cur++;
+  v10Refresh(); v10Autosave();
+};
+v10El("v10FrameDel").onclick=()=>{
+  if(v10.frames.length<=1){ v10Note("Tiene que quedar al menos un frame."); return; }
+  v10PushHistory();
+  v10.frames.splice(v10.cur,1);
+  v10.cur=Math.min(v10.cur,v10.frames.length-1);
+  v10Refresh(); v10Autosave();
+};
+function v10MoveFrame(dir){
+  const j=v10.cur+dir;
+  if(j<0||j>=v10.frames.length) return;
+  v10PushHistory();
+  const t=v10.frames[v10.cur]; v10.frames[v10.cur]=v10.frames[j]; v10.frames[j]=t;
+  v10.cur=j; v10Refresh(); v10Autosave();
+}
+v10El("v10FrameLeft").onclick=()=>v10MoveFrame(-1);
+v10El("v10FrameRight").onclick=()=>v10MoveFrame(1);
+v10El("v10Prev").onclick=()=>{ v10Stop();
+  v10.cur=(v10.cur-1+v10.frames.length)%v10.frames.length; v10Refresh(); };
+v10El("v10Next").onclick=()=>{ v10Stop();
+  v10.cur=(v10.cur+1)%v10.frames.length; v10Refresh(); };
+function v10Stop(){
+  v10.playing=false; clearTimeout(v10.timer);
+  v10El("v10Play").textContent="▶ Play";
+}
+v10El("v10Play").onclick=()=>{
+  if(v10.playing){ v10Stop(); return; }
+  if(!v10.layers.length){ v10Note("Importa sprites primero."); return; }
+  v10.playing=true; v10El("v10Play").textContent="⏸ Pausa";
+  const step=()=>{
+    if(!v10.playing) return;
+    v10Refresh();
+    const ms=Math.max(16, v10.frames[v10.cur].dur*1000/v10.fps);
+    v10.timer=setTimeout(()=>{ v10.cur=(v10.cur+1)%v10.frames.length; step(); },ms);
+  };
+  step();
+};
+// Arrastrar con el dedo / mouse sobre el lienzo
+let v10Drag=null;
+function v10StagePos(e){
+  const r=v10Cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(v10Cv.width/r.width),
+          y:(e.clientY-r.top)*(v10Cv.height/r.height)};
+}
+function v10Hit(p){
+  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  for(let i=v10.layers.length-1;i>=0;i--){ // la de encima primero
+    const layer=v10.layers[i], im=v10Imgs[layer.imgId];
+    if(!im) continue;
+    const st=v10CurSt(layer); if(!st.visible) continue;
+    let dx=(p.x-(cx+st.x*fit))/fit, dy=(p.y-(cy+st.y*fit))/fit;
+    const a=-st.rot*Math.PI/180;
+    const lx=(dx*Math.cos(a)-dy*Math.sin(a))/st.scale;
+    const ly=(dx*Math.sin(a)+dy*Math.cos(a))/st.scale;
+    if(Math.abs(lx)<=im.w/2 && Math.abs(ly)<=im.h/2) return layer;
+  }
+  return null;
+}
+v10Cv.addEventListener("pointerdown",e=>{
+  const p=v10StagePos(e), layer=v10Hit(p);
+  if(!layer) return;
+  v10Stop(); v10.sel=layer.id;
+  v10PendingSnap=v10Snapshot();
+  const st=v10CurSt(layer), fit=v10Fit();
+  v10Drag={id:layer.id,dx:p.x-(v10Cv.width/2+st.x*fit),
+           dy:p.y-(v10Cv.height/2+st.y*fit)};
+  try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
+  v10Refresh(); e.preventDefault();
+});
+v10Cv.addEventListener("pointermove",e=>{
+  if(!v10Drag) return;
+  const layer=v10.layers.find(l=>l.id===v10Drag.id); if(!layer) return;
+  const p=v10StagePos(e), fit=v10Fit(), st=v10CurSt(layer);
+  st.x=Math.round((p.x-v10Drag.dx-v10Cv.width/2)/fit);
+  st.y=Math.round((p.y-v10Drag.dy-v10Cv.height/2)/fit);
+  v10SyncSel(); v10Draw(); e.preventDefault();
+});
+function v10DragEnd(){
+  if(!v10Drag) return;
+  v10Drag=null;
+  if(v10PendingSnap && v10PendingSnap!==v10Snapshot()){
+    v10UndoStack.push(v10PendingSnap);
+    if(v10UndoStack.length>50) v10UndoStack.shift();
+    v10RedoStack=[];
+  }
+  v10PendingSnap=null; v10Autosave();
+}
+v10Cv.addEventListener("pointerup",v10DragEnd);
+v10Cv.addEventListener("pointercancel",v10DragEnd);
+// Empaquetado del atlas (estantes, con 2 px de separación)
+function v10Pack(items){ // items: [{key,w,h}]
+  const pad=2;
+  const area=items.reduce((a,it)=>a+(it.w+pad)*(it.h+pad),0);
+  const maxW=Math.max(...items.map(it=>it.w+pad));
+  let W=Math.max(64,Math.min(4096,Math.max(maxW,Math.ceil(Math.sqrt(area)))));
+  W=Math.ceil(W/2)*2;
+  let x=pad,y=pad,rowH=0; const rects={};
+  const sorted=[...items].sort((a,b)=>b.h-a.h);
+  for(const it of sorted){
+    if(x+it.w+pad>W && x>pad){ x=pad; y+=rowH+pad; rowH=0; }
+    rects[it.key]={x:x,y:y,w:it.w,h:it.h};
+    x+=it.w+pad; rowH=Math.max(rowH,it.h);
+  }
+  return {W:W,H:y+rowH+pad,rects:rects};
+}
+function v10Matrix(st,im){
+  const a0=st.rot*Math.PI/180, sx=st.scale*(st.flip?-1:1), sy=st.scale;
+  const a=Math.cos(a0)*sx, b=Math.sin(a0)*sx, c=-Math.sin(a0)*sy, d=Math.cos(a0)*sy;
+  return [a,b,c,d, st.x-(a*im.w/2+c*im.h/2), st.y-(b*im.w/2+d*im.h/2)];
+}
+// Construye los 3 archivos del spritemap. Devuelve null si no hay capas.
+function v10Build(){
+  if(!v10.layers.length) return null;
+  const usedImgIds=[...new Set(v10.layers.map(l=>l.imgId))];
+  const items=usedImgIds.map(id=>({key:id,w:v10Imgs[id].w,h:v10Imgs[id].h}));
+  const pack=v10Pack(items);
+  const atlasCv=document.createElement("canvas");
+  atlasCv.width=pack.W; atlasCv.height=pack.H;
+  const ac=atlasCv.getContext("2d");
+  resetCanvasCtx(ac,atlasCv);
+  const spriteName={};
+  usedImgIds.forEach((id,i)=>{
+    spriteName[id]=String(i).padStart(4,"0");
+    const r=pack.rects[id];
+    ac.drawImage(v10Imgs[id].img,r.x,r.y,r.w,r.h);
+  });
+  const atlas={ATLAS:{SPRITES:usedImgIds.map(id=>{
+      const r=pack.rects[id];
+      return {SPRITE:{name:spriteName[id],x:r.x,y:r.y,w:r.w,h:r.h,rotated:false}};
+    })},
+    meta:{app:"Editor Spritemaps v10",version:"10",image:"spritemap1.png",
+          format:"RGBA8888",size:{w:pack.W,h:pack.H},resolution:"1"}};
+  const leafName=id=>"pieza "+spriteName[id];
+  const rootName=(v10.name||"mi personaje")+" root";
+  const totalDur=v10.frames.reduce((a,f)=>a+f.dur,0);
+  // Capas del símbolo raíz: la primera del arreglo es la de encima
+  // (el render dibuja de la última a la primera, como Animate).
+  const rootLayers=[...v10.layers].reverse().map(layer=>{
+    let I=0;
+    const FR=v10.frames.map(fr=>{
+      const st=fr.state[layer.id]||v10DefSt();
+      const el={I:I,DU:fr.dur,E:[]}; I+=fr.dur;
+      if(st.visible){
+        const si={SN:leafName(layer.imgId),FF:0,LP:"SF",TRP:{x:0,y:0},
+                  MX:v10Matrix(st,v10Imgs[layer.imgId])};
+        if(st.opacity<1) si.C={AM:Math.max(0,st.opacity)};
+        el.E=[{SI:si}];
+      }
+      return el;
+    });
+    return {LN:layer.name,FR:FR};
+  });
+  let I=0;
+  const sections=v10.frames.map(fr=>{
+    const el={N:fr.name,I:I,DU:fr.dur,
+      E:[{SI:{SN:rootName,FF:I,LP:"PO",TRP:{x:0,y:0},MX:[1,0,0,1,0,0]}}]}; // FF=I: el símbolo raíz sigue la línea completa, no reinicia en cada sección
+    I+=fr.dur; return el;
+  });
+  const anim={
+    AN:{N:v10.name,SN:rootName,
+        STI:{SI:{SN:rootName,FF:0,LP:"PO",TRP:{x:0,y:0},
+                 MX:[1,0,0,1,v10.stageW/2,v10.stageH/2]}},
+        TL:{L:[{LN:"Layer_1",FR:sections}]}},
+    SD:{S:[{SN:rootName,TL:{L:rootLayers}}].concat(usedImgIds.map(id=>({
+        SN:leafName(id),
+        TL:{L:[{LN:"Layer_1",FR:[{I:0,DU:Math.max(1,totalDur),
+          E:[{ASI:{N:spriteName[id],MX:[1,0,0,1,0,0]}}]}]}]}
+      })))},
+    MD:{N:v10.name,W:v10.stageW,H:v10.stageH,FRT:v10.fps,BGC:"#999999"}
+  };
+  return {atlas:atlas,anim:anim,atlasCv:atlasCv,W:pack.W,H:pack.H,totalDur:totalDur};
+}
+function v10SafeName(){
+  return (v10.name||"spritemap").toLowerCase().replace(/[^a-z0-9]+/g,"-")
+    .replace(/^-+|-+$/g,"")||"spritemap";
+}
+async function v10ExportZip(){
+  const built=v10Build();
+  if(!built){ v10Note("❌ Importa sprites primero, no hay nada que exportar."); return; }
+  if(built.W>4096||built.H>4096)
+    v10Note("⚠️ El atlas quedó "+built.W+" × "+built.H+", muy grande; el juego puede sufrir. Exporto igual.");
+  const pngBlob=await new Promise(r=>built.atlasCv.toBlob(r,"image/png"));
+  if(!pngBlob){ v10Note("❌ No se pudo generar el PNG del atlas."); return; }
+  const enc=new TextEncoder();
+  const files=[
+    {name:"spritemap1.png",data:new Uint8Array(await pngBlob.arrayBuffer())},
+    {name:"spritemap1.json",data:enc.encode(JSON.stringify(built.atlas))},
+    {name:"Animation.json",data:enc.encode(JSON.stringify(built.anim))}
+  ];
+  downloadBlob(edMakeZipBlob(files), v10SafeName()+"-spritemap.zip");
+  v10Note("⬇ ZIP exportado: spritemap1.png ("+built.W+" × "+built.H+"), spritemap1.json y Animation.json ("+
+    v10.layers.length+" capa(s), "+v10.frames.length+" frame(s), "+built.totalDur+" frames a "+v10.fps+
+    " fps). Descomprímelo y guarda los 3 juntos, como los usa el juego.");
+}
+v10El("v10Export").onclick=v10ExportZip;
+v10El("v10ToViewer").onclick=()=>{
+  const built=v10Build();
+  if(!built){ v10Note("❌ Importa sprites primero."); return; }
+  const url=built.atlasCv.toDataURL("image/png");
+  const r=applyLoadedSpritemap(built.atlas,built.anim,{url:url,w:built.W,h:built.H});
+  if(r.ok){
+    smLoadNote("✅ Tu spritemap del editor v10 cargado en el visor: "+SPRITES.length+
+      " partes, "+TOTAL_FRAMES+" frames. Dale Play abajo para verlo armado.");
+    v10Note("✅ Cargado en el visor de abajo (sección 3). Dale Play para verlo como en el juego.");
+    document.getElementById("smAnimCanvas").scrollIntoView({behavior:"smooth"});
+  }else v10Note("❌ No se pudo cargar en el visor: "+r.error);
+};
+// Proyecto: guardar / abrir / autoguardar
+function v10Serialize(){
+  const imgs={};
+  Object.keys(v10Imgs).forEach(id=>{
+    const im=v10Imgs[id];
+    imgs[id]={name:im.name,src:im.src,w:im.w,h:im.h};
+  });
+  return JSON.stringify({app:"editor-spritemaps-v10",project:JSON.parse(v10Snapshot()),
+                         imgs:imgs,seq:v10Seq});
+}
+function v10LoadProject(json){
+  const o=JSON.parse(json);
+  if(!o||o.app!=="editor-spritemaps-v10"||!o.project) throw new Error("no es un proyecto v10");
+  const ids=Object.keys(o.imgs||{});
+  return Promise.all(ids.map(id=>new Promise(res=>{
+    const d=o.imgs[id], im=new Image();
+    im.onload=()=>{ v10Imgs[id]={name:d.name,src:d.src,img:im,w:d.w,h:d.h}; res(); };
+    im.onerror=()=>res();
+    im.src=d.src;
+  }))).then(()=>{
+    v10Seq=o.seq||v10Seq;
+    v10UndoStack=[]; v10RedoStack=[];
+    v10Restore(JSON.stringify(o.project));
+  });
+}
+let v10SaveTimer=null;
+function v10Autosave(){
+  clearTimeout(v10SaveTimer);
+  v10SaveTimer=setTimeout(()=>{
+    try{ localStorage.setItem("v10-project",v10Serialize()); }catch(e){}
+  },400);
+}
+v10El("v10SaveProj").onclick=()=>{
+  downloadBlob(new Blob([v10Serialize()],{type:"application/json"}),
+               v10SafeName()+"-proyecto-v10.json");
+  v10Note("⬇ Proyecto guardado con sus imágenes adentro.");
+};
+v10El("v10InProj").onchange=e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ v10LoadProject(r.result)
+    .then(()=>v10Note("✅ Proyecto abierto: "+v10.layers.length+" capa(s), "+v10.frames.length+" frame(s)."))
+    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v10.")); };
+  r.readAsText(f);
+};
+v10El("v10New").onclick=()=>{
+  v10PushHistory();
+  v10.layers=[]; v10.frames=[{name:"idle",dur:12,state:{}}];
+  v10.cur=0; v10.sel=null;
+  v10Refresh(); v10Autosave();
+  v10Note("Proyecto nuevo. Importa sprites para empezar (Deshacer lo recupera).");
+};
+// Piezas de ejemplo dibujadas aquí mismo, para probar sin archivos
+v10El("v10Demo").onclick=()=>{
+  if(!CanvasRenderingContext2D.prototype.roundRect)
+    CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){ this.rect(x,y,w,h); };
+  function piece(w,h,draw,name){
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    draw(c.getContext("2d"),w,h);
+    return {name:name,src:c.toDataURL("image/png"),img:c,w:w,h:h};
+  }
+  const body=piece(180,220,(c,w,h)=>{
+    c.fillStyle="#2fbf4f"; c.beginPath(); c.roundRect(20,10,w-40,h-20,40); c.fill();
+    c.fillStyle="#d92323"; c.beginPath(); c.roundRect(20,h-90,w-40,80,30); c.fill();
+  },"cuerpo.png");
+  const head=piece(200,180,(c,w,h)=>{
+    c.fillStyle="#37d95f"; c.beginPath(); c.arc(w/2,h/2,78,0,7); c.fill();
+    c.fillStyle="#10351a"; c.fillRect(w/2-52,h/2-34,30,44); c.fillRect(w/2+22,h/2-34,30,44);
+    c.fillRect(w/2-36,h/2+34,72,14);
+  },"cabeza.png");
+  const arm=piece(60,190,(c,w,h)=>{
+    c.fillStyle="#2fbf4f"; c.beginPath(); c.roundRect(8,0,w-16,h-40,26); c.fill();
+    c.fillStyle="#37d95f"; c.beginPath(); c.arc(w/2,h-34,30,0,7); c.fill();
+  },"brazo.png");
+  v10AddImages([body,head,arm]);
+  // acomoda el ejemplo: cabeza arriba, brazo a un lado
+  v10.layers.forEach(l=>{
+    const st=v10CurSt(l);
+    if(l.name==="cabeza"){ st.x=0; st.y=-190; }
+    if(l.name==="cuerpo"){ st.x=0; st.y=40; }
+    if(l.name==="brazo"){ st.x=140; st.y=30; st.rot=18; }
+  });
+  v10Refresh(); v10Autosave();
+  v10Note("✅ Ejemplo cargado: cuerpo, cabeza y brazo. Arrástralos, agrega un frame, muévelos y dale Play.");
+};
+// Arranque: restaura autoguardado si existe
+v10SyncInputs(); v10Refresh();
+try{
+  const saved=localStorage.getItem("v10-project");
+  if(saved) v10LoadProject(saved).then(()=>{
+    if(v10.layers.length)
+      v10Note("↩ Proyecto autoguardado restaurado: "+v10.layers.length+
+        " capa(s), "+v10.frames.length+" frame(s).");
+  }).catch(()=>{});
+}catch(e){}
+// Para verificar la página sin manos (pruebas)
+window.__v10={get state(){return v10;},imgs:v10Imgs,addImages:v10AddImages,
+  build:v10Build,pack:v10Pack,matrix:v10Matrix,undo:v10Undo,redo:v10Redo,
+  serialize:v10Serialize,loadProject:v10LoadProject,refresh:v10Refresh};
+
 </script>
 </body>
 </html>
