@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor y visualizador de Spritesheets y Spritemaps</title>
+<title>Visualizadores y Editores de Spritesheets y Spritemaps</title>
 <style>
   /* Colores por tema: claro por defecto, oscuro con el botón o el sistema */
   :root{--bg:#ffffff;--text:#1c1c1c;--card:#f4f4f5;--border:#c9c9c9;--accent:#007aff;--code-bg:#f0f0f0;--muted:#555;--check1:#e8e8e8;--check2:#ffffff;--box:#333;--link:#0066cc}
@@ -57,11 +57,21 @@
   .v10row label{font-size:15px}
   .v10 input[type=range]{flex:1;min-width:160px;height:36px}
   .v10 .val{min-width:64px;font-variant-numeric:tabular-nums}
+  /* ===== v11: pestañas Visualizadores/Editores + ergonomía tablet ===== */
+  .modeTabs button{font-size:19px;padding:14px 20px}
+  .v11stageWrap{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:start}
+  .v11rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:8px}
+  .v11rail button{min-height:56px;padding:8px 4px;font-size:14px}
+  .v11rail button.on{background:var(--text);color:var(--bg)}
+  .v11group{font-weight:bold;margin:8px 0 2px}
+  .v11arrows{display:grid;grid-template-columns:56px 56px 56px;gap:6px;justify-content:start}
+  .v11arrows button{min-height:52px;font-size:20px}
+  @media(max-width:640px){.v11stageWrap{grid-template-columns:52px 1fr 52px}}
 </style>
 </head>
 <body>
-<h1>Editor y visualizador de Spritesheets y Spritemaps <small>(v10 · editor completo + sin estela)</small></h1>
-<p>Hay <b>dos formatos</b> y se confunden fácil. Esta página tiene una pestaña para cada uno, con tu ejemplo real en cada lado.</p>
+<h1>Visualizadores y Editores de Spritesheets y Spritemaps <small>(v11 · editor magistral)</small></h1>
+<p>Hay <b>dos formatos</b> y se confunden fácil. Arriba eliges <b>Visualizadores</b> (ver spritesheets y spritemaps) o <b>Editores</b> (crear y corregir los tuyos).</p>
 <ul>
   <li><b>Spritesheet (clásico):</b> el PNG trae <b>frames completos</b> (el personaje entero en cada cuadro) y un XML dice dónde está cada frame.</li>
   <li><b>Spritemap (moderno):</b> el PNG trae <b>partes sueltas</b> (brazo, pierna, cabeza...) y un JSON dice cómo se arman en cada frame. Es lo que usa el juego base ahora.</li>
@@ -69,6 +79,12 @@
 <div>
   <button id="btnTheme">🌙 Oscuro</button>
 </div>
+<div class="tabs modeTabs">
+  <button id="modeBtnView" class="on">👁 Visualizadores</button>
+  <button id="modeBtnEdit">✏️ Editores</button>
+</div>
+<div id="tabViewers">
+<h2 style="border:none;margin-top:6px">👁 Visualizadores</h2>
 <div class="tabs">
   <button id="tabBtnSheet" class="on">Spritesheets (clásico)</button>
   <button id="tabBtnMap">Spritemaps (moderno)</button>
@@ -243,8 +259,8 @@
 
 
 <div class="card v10" id="v10Editor">
-  <h3 style="margin:4px 0">🆕 Editor v10: crea tu spritemap desde cero</h3>
-  <p class="note">Importa varios sprites, la página los empaqueta en un atlas, los ordenas por capas, los animas en la línea de tiempo y exportas el ZIP con <code>spritemap1.png</code> + <code>spritemap1.json</code> + <code>Animation.json</code>, listo para el juego. Arrastra las piezas con el dedo sobre el lienzo.</p>
+  <h3 style="margin:4px 0">🆕 Editor v11: crea tu spritemap desde cero</h3>
+  <p class="note">Importa varios sprites, la página los empaqueta en un atlas, los ordenas por capas, los animas en la línea de tiempo y exportas el ZIP con <code>spritemap1.png</code> + <code>spritemap1.json</code> + <code>Animation.json</code>, listo para el juego. Solo se mueve la capa <b>seleccionada</b> en la lista (tocar otra pieza en el lienzo ya no la roba). Arrastra la seleccionada para moverla y usa la <b>manivela</b> (línea + círculo) para girarla suave.</p>
   <div class="v10bar">
     <button id="v10Undo">↩ Deshacer</button><button id="v10Redo">↪ Rehacer</button>
     <button id="v10Export">⬇ Exportar ZIP spritemap</button>
@@ -262,6 +278,10 @@
     <label>fps <input id="v10Fps" type="number" value="24" min="1" max="60" style="width:70px"></label>
     <label>Escena <input id="v10StageW" type="number" value="1280" style="width:84px"> × <input id="v10StageH" type="number" value="720" style="width:84px"></label>
   </div>
+  <div class="v10row">
+    <label><b>Nombre de la animación (un solo bloque)</b> <input id="v11AnimName" type="text" value="idle" style="width:150px"></label>
+    <span class="note">Todas las poses de la línea de tiempo forman <b>esta única animación</b>. Ya no se exporta una animación por frame: eso dejaba al personaje tieso en la primera pose.</span>
+  </div>
   <p>
     <button type="button" class="filebtn" onclick="document.getElementById('v10InImgs').click()">📥 Importar sprites (puedes elegir varios)</button>
     <input type="file" id="v10InImgs" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px" tabindex="-1">
@@ -274,13 +294,27 @@
     <input type="file" id="v10InProj" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px" tabindex="-1">
     <span class="note">El proyecto también se autoguardada en este navegador si cabe.</span>
   </p>
-  <canvas id="v10Stage" class="checker" width="960" height="540"></canvas>
+  <div class="v11stageWrap">
+    <div class="v11rail">
+      <button id="v11UndoSide" title="Deshacer">↩<br>Deshacer</button>
+      <button id="v11RedoSide" title="Rehacer">↪<br>Rehacer</button>
+      <button id="v11OnionPrevBtn" class="on" title="Cebolla: pose anterior">🧅◀<br>Atrás</button>
+    </div>
+    <canvas id="v10Stage" class="checker" width="960" height="540"></canvas>
+    <div class="v11rail">
+      <button id="v11PrevSide" title="Pose anterior">⏮<br>Pose</button>
+      <button id="v11NextSide" title="Pose siguiente">⏭<br>Pose</button>
+      <button id="v11OnionNextBtn" title="Cebolla: pose siguiente">🧅▶<br>Adelante</button>
+    </div>
+  </div>
   <div class="v10row">
     <button id="v10Prev">⏮</button><button id="v10Play">▶ Play</button><button id="v10Next">⏭</button>
     <span id="v10FrameInfo"></span>
-    <label><input type="checkbox" id="v10Onion" checked style="width:auto"> Cebolla (frame anterior transparente)</label>
+    <label><input type="checkbox" id="v11OnionPrev" checked style="width:auto"> Cebolla atrás</label>
+    <label><input type="checkbox" id="v11OnionNext" style="width:auto"> Cebolla adelante</label>
+    <span class="note">Cada cebolla se activa por separado, no van juntas.</span>
   </div>
-  <h4 style="margin:10px 0 2px">Línea de tiempo</h4>
+  <h4 style="margin:10px 0 2px">Línea de tiempo · poses de una sola animación</h4>
   <div class="v10tl" id="v10Timeline"></div>
   <div class="v10row">
     <button id="v10FrameAdd">+ Frame</button><button id="v10FrameDup">⧉ Duplicar frame</button>
@@ -288,7 +322,7 @@
     <button id="v10FrameLeft">← Mover</button><button id="v10FrameRight">Mover →</button>
   </div>
   <div class="v10row">
-    <label>Nombre del frame <input id="v10FrameName" type="text" style="width:150px"></label>
+    <label>Etiqueta de la pose <input id="v10FrameName" type="text" style="width:150px"></label> <span class="note">(solo para organizarte, no crea otra animación)</span>
     <label>Dura <input id="v10FrameDur" type="number" value="12" min="1" max="999" style="width:70px"> frames</label>
   </div>
   <h4 style="margin:10px 0 2px">Capas (la de arriba se dibuja encima)</h4>
@@ -297,6 +331,35 @@
     <p><b>Capa seleccionada:</b> <span id="v10SelInfo">ninguna, importa sprites primero</span></p>
     <div class="v10row"><label>Nombre <input id="v10LayerName" type="text" style="width:180px"></label>
       <button id="v10LayerDup">⧉ Duplicar capa</button><button id="v10LayerDel">🗑 Borrar capa</button></div>
+    <div class="v10row"><label>Grupo <input id="v11LayerGroup" type="text" placeholder="ej. cabeza" style="width:150px"></label>
+      <span class="note">Capas con el mismo grupo se mueven juntas al arrastrar o con las flechitas. Vacío = sola.</span></div>
+    <h4 style="margin:12px 0 2px">Avanzado</h4>
+    <div class="v10row"><span>Mover con flechitas (paso
+      <select id="v11Step"><option value="1">1 px</option><option value="5" selected>5 px</option><option value="10">10 px</option><option value="25">25 px</option></select>)</span></div>
+    <div class="v11arrows">
+      <span></span><button id="v11Up" title="Mover arriba">▲</button><span></span>
+      <button id="v11Left" title="Mover izquierda">◀</button><button id="v11Down" title="Mover abajo">▼</button><button id="v11Right" title="Mover derecha">▶</button>
+    </div>
+    <div class="v10row"><label>Efecto de fusión (tipo ibisPaint)
+      <select id="v11Blend">
+        <option value="source-over">Normal</option>
+        <option value="multiply">Multiplicación (multiply)</option>
+        <option value="screen">Pantalla (screen) ⭐ se exporta</option>
+        <option value="overlay">Superposición (overlay) ⭐ se exporta</option>
+        <option value="darken">Oscurecer (darken)</option>
+        <option value="lighten">Aclarar (lighten)</option>
+        <option value="color-dodge">Sobreexponer (color dodge)</option>
+        <option value="color-burn">Subexponer (color burn)</option>
+        <option value="hard-light">Luz fuerte (hard light)</option>
+        <option value="soft-light">Luz suave (soft light)</option>
+        <option value="difference">Diferencia (difference)</option>
+        <option value="exclusion">Exclusión (exclusion)</option>
+        <option value="hue">Tono (hue)</option>
+        <option value="saturation">Saturación</option>
+        <option value="color">Color</option>
+        <option value="luminosity">Luminosidad</option>
+      </select></label>
+      <span class="note">⭐ screen y overlay viajan en el Animation.json (código B, como en el juego base). Los demás se ven en el editor y se guardan en tu proyecto, pero el formato no trae código verificado para exportarlos.</span></div>
     <div class="v10row"><label>x</label><input id="v10X" type="range" min="-640" max="640" step="1"><span class="val" id="v10XVal"></span></div>
     <div class="v10row"><label>y</label><input id="v10Y" type="range" min="-360" max="360" step="1"><span class="val" id="v10YVal"></span></div>
     <div class="v10row"><label>Escala</label><input id="v10Scale" type="range" min="10" max="300" step="1"><span class="val" id="v10ScaleVal"></span></div>
@@ -345,6 +408,12 @@
   <tr><td><code>MD → FRT</code></td><td>Los frames por segundo de la animación. Los 4 ejemplos de esta página van a <code>24</code>.</td></tr>
 </table>
 </div>
+</div><!-- /tabViewers -->
+<div id="tabEditors" style="display:none">
+<h2 style="border:none;margin-top:6px">✏️ Editores</h2>
+<p class="note">Aquí viven los dos editores: el de traducción de piezas de un spritemap ya existente y el editor completo para crear tu personaje desde cero. El de traducción usa el spritemap cargado en Visualizadores → Spritemaps.</p>
+<div id="editorsSlot"></div>
+</div>
 
 <script>
 /* ===== Pestañas y tema ===== */
@@ -356,6 +425,22 @@ function showTab(which){
 }
 document.getElementById("tabBtnSheet").onclick=()=>showTab("sheet");
 document.getElementById("tabBtnMap").onclick=()=>showTab("map");
+/* v11: pestañas superiores Visualizadores / Editores.
+   Los dos editores se mudan a la pestaña Editores sin tocar sus ids ni su lógica. */
+(function(){
+  const slot=document.getElementById("editorsSlot");
+  ["smEditor","v10Editor"].forEach(id=>{
+    const el=document.getElementById(id); if(el&&slot) slot.appendChild(el);
+  });
+})();
+function showMode(which){
+  document.getElementById("tabViewers").style.display = which==="view" ? "" : "none";
+  document.getElementById("tabEditors").style.display = which==="edit" ? "" : "none";
+  document.getElementById("modeBtnView").classList.toggle("on", which==="view");
+  document.getElementById("modeBtnEdit").classList.toggle("on", which==="edit");
+}
+document.getElementById("modeBtnView").onclick=()=>showMode("view");
+document.getElementById("modeBtnEdit").onclick=()=>showMode("edit");
 const btnTheme=document.getElementById("btnTheme");
 function setTheme(t){
   document.documentElement.setAttribute("data-theme",t);
@@ -1965,15 +2050,15 @@ fpsRange.oninput=()=>{ fpsNow=+fpsRange.value; fpsVal.textContent=fpsNow+" fps";
    cada frame guarda la transformación de cada capa. Modo "frames": cada imagen
    importada crea su frame completo (solo esa capa visible), como un spritesheet
    clásico pero exportado en formato spritemap moderno. */
-let v10={mode:"piezas",name:"mi personaje",fps:24,stageW:1280,stageH:720,
-  cur:0,sel:null,layers:[],frames:[{name:"idle",dur:12,state:{}}],
+let v10={mode:"piezas",name:"mi personaje",animName:"idle",fps:24,stageW:1280,stageH:720,
+  cur:0,sel:null,layers:[],frames:[{name:"pose 1",dur:12,state:{}}],
   playing:false,timer:null};
 let v10Imgs={}; // id -> {img,w,h,name,src}
 let v10Seq=1, v10UndoStack=[], v10RedoStack=[], v10PendingSnap=null;
 const v10Cv=document.getElementById("v10Stage"), v10Cx=v10Cv.getContext("2d");
 function v10El(id){ return document.getElementById(id); }
 function v10Note(t){ v10El("v10Info").textContent=t; }
-function v10DefSt(){ return {x:0,y:0,scale:1,rot:0,opacity:1,flip:false,visible:true}; }
+function v10DefSt(){ return {x:0,y:0,scale:1,rot:0,opacity:1,flip:false,visible:true,blend:"source-over"}; }
 function v10St(fi,layer){
   const fr=v10.frames[fi]; if(!fr.state[layer.id]) fr.state[layer.id]=v10DefSt();
   return fr.state[layer.id];
@@ -1981,12 +2066,14 @@ function v10St(fi,layer){
 function v10CurSt(layer){ return v10St(v10.cur,layer); }
 function v10SelLayer(){ return v10.layers.find(l=>l.id===v10.sel)||null; }
 function v10Snapshot(){
-  return JSON.stringify({mode:v10.mode,name:v10.name,fps:v10.fps,stageW:v10.stageW,
+  return JSON.stringify({mode:v10.mode,name:v10.name,animName:v10.animName,fps:v10.fps,stageW:v10.stageW,
     stageH:v10.stageH,cur:v10.cur,sel:v10.sel,layers:v10.layers,frames:v10.frames});
 }
 function v10Restore(snap){
   const o=JSON.parse(snap);
-  v10.mode=o.mode; v10.name=o.name; v10.fps=o.fps; v10.stageW=o.stageW; v10.stageH=o.stageH;
+  v10.mode=o.mode; v10.name=o.name;
+  v10.animName=o.animName||(o.frames&&o.frames[0]&&o.frames[0].name)||"idle"; // proyectos v10: la 1ª pose solía llamarse como la animación
+  v10.fps=o.fps; v10.stageW=o.stageW; v10.stageH=o.stageH;
   v10.cur=Math.min(o.cur,o.frames.length-1); v10.sel=o.sel;
   v10.layers=o.layers; v10.frames=o.frames;
   v10SyncInputs(); v10Refresh();
@@ -1997,12 +2084,12 @@ function v10PushHistory(){
   v10RedoStack=[];
 }
 function v10Undo(){
-  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v10."); return; }
+  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v11."); return; }
   v10RedoStack.push(v10Snapshot()); v10Restore(v10UndoStack.pop());
   v10Note("↩ Deshecho.");
 }
 function v10Redo(){
-  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v10."); return; }
+  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v11."); return; }
   v10UndoStack.push(v10Snapshot()); v10Restore(v10RedoStack.pop());
   v10Note("↪ Rehecho.");
 }
@@ -2033,6 +2120,7 @@ function v10DrawFrameLayers(fi,alphaMul){
     v10Cx.rotate(st.rot*Math.PI/180);
     v10Cx.scale(st.scale*fit*(st.flip?-1:1), st.scale*fit);
     v10Cx.globalAlpha=Math.max(0,Math.min(1,st.opacity))*alphaMul;
+    v10Cx.globalCompositeOperation=st.blend||"source-over"; // v11: fusión tipo ibisPaint
     v10Cx.drawImage(im.img,-im.w/2,-im.h/2,im.w,im.h);
     v10Cx.restore();
   }
@@ -2045,9 +2133,11 @@ function v10Draw(){
   v10Cx.strokeStyle="rgba(255,45,85,.6)"; v10Cx.lineWidth=1;
   v10Cx.beginPath(); v10Cx.moveTo(cx-14,cy); v10Cx.lineTo(cx+14,cy);
   v10Cx.moveTo(cx,cy-14); v10Cx.lineTo(cx,cy+14); v10Cx.stroke();
-  if(v10El("v10Onion").checked && v10.frames.length>1 && v10.cur>0)
-    v10DrawFrameLayers(v10.cur-1,0.3); // cebolla
+  if(v10El("v11OnionPrev").checked && v10.cur>0)
+    v10DrawFrameLayers(v10.cur-1,0.3); // cebolla atrás
   v10DrawFrameLayers(v10.cur,1);
+  if(v10El("v11OnionNext").checked && v10.cur<v10.frames.length-1)
+    v10DrawFrameLayers(v10.cur+1,0.22); // cebolla adelante, por separado
   const sel=v10SelLayer();
   if(sel && v10Imgs[sel.imgId]){
     const st=v10CurSt(sel), im=v10Imgs[sel.imgId];
@@ -2057,19 +2147,33 @@ function v10Draw(){
     v10Cx.strokeStyle="#ff2d55"; v10Cx.lineWidth=3;
     v10Cx.strokeRect(-im.w*st.scale*fit/2,-im.h*st.scale*fit/2,
                      im.w*st.scale*fit, im.h*st.scale*fit);
+    // v11 manivela: línea + círculo arriba de la pieza para girar suave con el dedo
+    const hy=-im.h*st.scale*fit/2-38;
+    v10Cx.strokeStyle="#007aff"; v10Cx.lineWidth=3;
+    v10Cx.beginPath(); v10Cx.moveTo(0,-im.h*st.scale*fit/2); v10Cx.lineTo(0,hy); v10Cx.stroke();
+    v10Cx.fillStyle="#007aff"; v10Cx.beginPath(); v10Cx.arc(0,hy,15,0,7); v10Cx.fill();
+    v10Cx.fillStyle="#fff"; v10Cx.font="bold 15px system-ui"; v10Cx.textAlign="center";
+    v10Cx.fillText("⟳",0,hy+5);
     v10Cx.restore();
   }
   v10Cx.globalAlpha=1; v10Cx.globalCompositeOperation="source-over";
   const fr=v10.frames[v10.cur];
-  v10El("v10FrameInfo").textContent="Frame "+(v10.cur+1)+"/"+v10.frames.length+
-    " · "+fr.name+" · dura "+fr.dur+" · "+v10.layers.length+" capa(s)";
+  v10El("v10FrameInfo").textContent="Animación «"+v10.animName+"» · pose "+(v10.cur+1)+"/"+v10.frames.length+
+    " ("+fr.name+") · dura "+fr.dur+" · "+v10.layers.length+" capa(s)";
 }
 function v10BuildLayers(){
   const box=v10El("v10Layers"); box.innerHTML="";
   if(!v10.layers.length){
     box.innerHTML='<p class="note">Sin capas todavía.</p>'; return;
   }
+  let lastGroup=null;
   [...v10.layers].reverse().forEach(layer=>{ // arriba = encima
+    const g=layer.group||"";
+    if(g&&g!==lastGroup){
+      const gh=document.createElement("div"); gh.className="v11group";
+      gh.textContent="📁 Grupo: "+g+" (se mueven juntas)"; box.appendChild(gh);
+    }
+    lastGroup=g;
     const row=document.createElement("div");
     row.className="v10layer"+(layer.id===v10.sel?" sel":"");
     const st=v10CurSt(layer);
@@ -2077,7 +2181,7 @@ function v10BuildLayers(){
     eye.textContent=st.visible?"👁":"🚫"; eye.title="Visible en este frame";
     eye.onclick=()=>{ v10PushHistory(); st.visible=!st.visible; v10Refresh(); v10Autosave(); };
     const nm=document.createElement("button");
-    nm.className="nm"; nm.textContent=layer.name;
+    nm.className="nm"; nm.textContent=layer.name+(layer.group?"  · 📁 "+layer.group:"");
     nm.onclick=()=>{ v10.sel=layer.id; v10Refresh(); };
     const up=document.createElement("button"); up.textContent="▲"; up.title="Subir capa";
     up.onclick=()=>v10MoveLayer(layer.id,1);
@@ -2109,7 +2213,8 @@ function v10SyncSel(){
   const sel=v10SelLayer();
   v10El("v10SelInfo").textContent=sel?sel.name:"ninguna, importa sprites primero";
   const dis=!sel;
-  ["v10LayerName","v10X","v10Y","v10Scale","v10Rot","v10Opacity","v10Flip","v10Visible",
+  ["v10LayerName","v11LayerGroup","v11Blend","v11Up","v11Down","v11Left","v11Right",
+   "v10X","v10Y","v10Scale","v10Rot","v10Opacity","v10Flip","v10Visible",
    "v10LayerDup","v10LayerDel","v10Center","v10ResetT"].forEach(id=>{ v10El(id).disabled=dis; });
   if(!sel) return;
   const st=v10CurSt(sel);
@@ -2121,10 +2226,13 @@ function v10SyncSel(){
   v10El("v10Rot").value=st.rot; v10El("v10RotVal").textContent=Math.round(st.rot)+"°";
   v10El("v10Opacity").value=Math.round(st.opacity*100);
   v10El("v10OpacityVal").textContent=Math.round(st.opacity*100)+" %";
+  v10El("v11LayerGroup").value=sel.group||"";
+  v10El("v11Blend").value=st.blend||"source-over";
   v10El("v10Flip").checked=!!st.flip;
   v10El("v10Visible").checked=!!st.visible;
 }
 function v10SyncInputs(){
+  v10El("v11AnimName").value=v10.animName||"idle";
   v10El("v10Mode").value=v10.mode;
   v10El("v10Name").value=v10.name;
   v10El("v10Fps").value=v10.fps;
@@ -2157,8 +2265,8 @@ function v10AddImages(list){ // list: [{name,src,img,w,h}]
       v10.frames.forEach(fr=>{ fr.state[layer.id]=Object.assign(v10DefSt(),{visible:false}); });
       const reuse=(v10.layers.length===1 && v10.frames.length===1 &&
                    !Object.keys(v10.frames[0].state).some(id=>id!==layer.id));
-      const fr=reuse?v10.frames[0]:{name:layer.name,dur:6,state:{}};
-      if(reuse){ fr.name=layer.name; fr.dur=6; }
+      const fr=reuse?v10.frames[0]:{name:"pose "+(v10.frames.length+1),dur:6,state:{}};
+      if(reuse){ fr.name="pose 1"; fr.dur=6; }
       v10.layers.forEach(l=>{ fr.state[l.id]=Object.assign(v10DefSt(),{visible:l.id===layer.id}); });
       if(!reuse) v10.frames.push(fr);
       if(k===0) v10.cur=reuse?0:firstNewFrame;
@@ -2233,7 +2341,44 @@ v10El("v10Flip").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
   v10PushHistory(); v10CurSt(s).flip=e.target.checked; v10Draw(); v10Autosave(); };
 v10El("v10Visible").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
   v10PushHistory(); v10CurSt(s).visible=e.target.checked; v10Refresh(); v10Autosave(); };
-v10El("v10Onion").onchange=()=>v10Draw();
+// v11: nombre único de animación, grupo, fusión, flechitas y laterales
+v10El("v11AnimName").addEventListener("input",e=>{
+  v10.animName=e.target.value.trim()||"idle"; v10Draw();
+});
+v10BindHistory(v10El("v11AnimName"));
+v10El("v11LayerGroup").addEventListener("input",e=>{
+  const s=v10SelLayer(); if(!s)return;
+  s.group=e.target.value.trim(); v10BuildLayers();
+});
+v10BindHistory(v10El("v11LayerGroup"));
+v10El("v11Blend").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
+  v10PushHistory(); v10CurSt(s).blend=e.target.value; v10Draw(); v10Autosave(); };
+function v11GroupLayers(sel){
+  if(!sel) return [];
+  if(!sel.group) return [sel];
+  return v10.layers.filter(l=>l.group===sel.group);
+}
+function v11Nudge(dx,dy){
+  const s=v10SelLayer(); if(!s)return;
+  v10PushHistory();
+  v11GroupLayers(s).forEach(l=>{ const st=v10CurSt(l); st.x+=dx; st.y+=dy; });
+  v10Refresh(); v10Autosave();
+}
+[["v11Up",0,-1],["v11Down",0,1],["v11Left",-1,0],["v11Right",1,0]].forEach(([id,dx,dy])=>{
+  v10El(id).onclick=()=>{ const step=+v10El("v11Step").value||5; v11Nudge(dx*step,dy*step); };
+});
+v10El("v11UndoSide").onclick=v10Undo;
+v10El("v11RedoSide").onclick=v10Redo;
+v10El("v11PrevSide").onclick=()=>v10El("v10Prev").click();
+v10El("v11NextSide").onclick=()=>v10El("v10Next").click();
+function v11SyncOnionBtns(){
+  v10El("v11OnionPrevBtn").classList.toggle("on",v10El("v11OnionPrev").checked);
+  v10El("v11OnionNextBtn").classList.toggle("on",v10El("v11OnionNext").checked);
+}
+v10El("v11OnionPrevBtn").onclick=()=>{ const c=v10El("v11OnionPrev"); c.checked=!c.checked; v11SyncOnionBtns(); v10Draw(); };
+v10El("v11OnionNextBtn").onclick=()=>{ const c=v10El("v11OnionNext"); c.checked=!c.checked; v11SyncOnionBtns(); v10Draw(); };
+v10El("v11OnionPrev").onchange=()=>{ v11SyncOnionBtns(); v10Draw(); };
+v10El("v11OnionNext").onchange=()=>{ v11SyncOnionBtns(); v10Draw(); };
 v10El("v10Center").onclick=()=>{ const s=v10SelLayer(); if(!s)return;
   v10PushHistory(); const st=v10CurSt(s); st.x=0; st.y=0; v10Refresh(); v10Autosave(); };
 v10El("v10ResetT").onclick=()=>{ const s=v10SelLayer(); if(!s)return;
@@ -2241,7 +2386,7 @@ v10El("v10ResetT").onclick=()=>{ const s=v10SelLayer(); if(!s)return;
 v10El("v10LayerDup").onclick=()=>{
   const s=v10SelLayer(); if(!s) return;
   v10PushHistory();
-  const copy={id:"layer"+(v10Seq++),name:s.name+" copia",imgId:s.imgId};
+  const copy={id:"layer"+(v10Seq++),name:s.name+" copia",imgId:s.imgId,group:s.group||""};
   v10.layers.splice(v10.layers.indexOf(s)+1,0,copy);
   v10.frames.forEach(fr=>{
     fr.state[copy.id]=Object.assign({},fr.state[s.id]||v10DefSt());
@@ -2261,7 +2406,7 @@ v10El("v10LayerDel").onclick=()=>{
 v10El("v10FrameAdd").onclick=()=>{
   v10PushHistory();
   const copy=JSON.parse(JSON.stringify(v10.frames[v10.cur]));
-  copy.name="frame "+(v10.frames.length+1);
+  copy.name="pose "+(v10.frames.length+1);
   v10.frames.splice(v10.cur+1,0,copy); v10.cur++;
   v10Refresh(); v10Autosave();
 };
@@ -2329,14 +2474,39 @@ function v10Hit(p){
   }
   return null;
 }
+function v11HandlePos(layer){
+  const fit=v10Fit(), st=v10CurSt(layer), im=v10Imgs[layer.imgId];
+  if(!im) return null;
+  const a=st.rot*Math.PI/180, d=im.h*st.scale*fit/2+38;
+  return {x:v10Cv.width/2+st.x*fit+Math.sin(a)*d,
+          y:v10Cv.height/2+st.y*fit-Math.cos(a)*d};
+}
 v10Cv.addEventListener("pointerdown",e=>{
-  const p=v10StagePos(e), layer=v10Hit(p);
+  const p=v10StagePos(e), sel=v10SelLayer();
+  // 1) manivela de la capa seleccionada: girar
+  if(sel){
+    const hp=v11HandlePos(sel);
+    if(hp && Math.hypot(p.x-hp.x,p.y-hp.y)<=28){
+      v10Stop(); v10PendingSnap=v10Snapshot();
+      v10Drag={id:sel.id,rotate:true};
+      try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
+      e.preventDefault(); return;
+    }
+  }
+  const layer=v10Hit(p);
   if(!layer) return;
-  v10Stop(); v10.sel=layer.id;
+  // 2) capas reforzadas: SOLO se mueve la seleccionada en la lista.
+  // Tocar otra pieza ya no la selecciona ni la mueve por accidente.
+  if(!sel || layer.id!==sel.id){
+    v10Note("🔒 Esa es «"+layer.name+"» y no está seleccionada. Elígela en la lista de Capas para moverla; así no se roba el arrastre.");
+    return;
+  }
+  v10Stop();
   v10PendingSnap=v10Snapshot();
   const st=v10CurSt(layer), fit=v10Fit();
   v10Drag={id:layer.id,dx:p.x-(v10Cv.width/2+st.x*fit),
-           dy:p.y-(v10Cv.height/2+st.y*fit)};
+           dy:p.y-(v10Cv.height/2+st.y*fit),
+           start:Object.fromEntries(v11GroupLayers(layer).map(l=>[l.id,{x:v10CurSt(l).x,y:v10CurSt(l).y}]))};
   try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
   v10Refresh(); e.preventDefault();
 });
@@ -2344,8 +2514,21 @@ v10Cv.addEventListener("pointermove",e=>{
   if(!v10Drag) return;
   const layer=v10.layers.find(l=>l.id===v10Drag.id); if(!layer) return;
   const p=v10StagePos(e), fit=v10Fit(), st=v10CurSt(layer);
-  st.x=Math.round((p.x-v10Drag.dx-v10Cv.width/2)/fit);
-  st.y=Math.round((p.y-v10Drag.dy-v10Cv.height/2)/fit);
+  if(v10Drag.rotate){
+    const cx=v10Cv.width/2+st.x*fit, cy=v10Cv.height/2+st.y*fit;
+    let deg=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI+90;
+    deg=((deg+180)%360+360)%360-180;
+    st.rot=Math.round(deg);
+    v10SyncSel(); v10Draw(); e.preventDefault(); return;
+  }
+  const nx=Math.round((p.x-v10Drag.dx-v10Cv.width/2)/fit);
+  const ny=Math.round((p.y-v10Drag.dy-v10Cv.height/2)/fit);
+  const base=v10Drag.start[layer.id]||{x:st.x,y:st.y};
+  const ddx=nx-base.x, ddy=ny-base.y;
+  v11GroupLayers(layer).forEach(l=>{
+    const b=v10Drag.start[l.id]; if(!b) return;
+    const s2=v10CurSt(l); s2.x=b.x+ddx; s2.y=b.y+ddy;
+  });
   v10SyncSel(); v10Draw(); e.preventDefault();
 });
 function v10DragEnd(){
@@ -2379,13 +2562,38 @@ function v10Pack(items){ // items: [{key,w,h}]
 function v10Matrix(st,im){
   const a0=st.rot*Math.PI/180, sx=st.scale*(st.flip?-1:1), sy=st.scale;
   const a=Math.cos(a0)*sx, b=Math.sin(a0)*sx, c=-Math.sin(a0)*sy, d=Math.cos(a0)*sy;
-  return [a,b,c,d, st.x-(a*im.w/2+c*im.h/2), st.y-(b*im.w/2+d*im.h/2)];
+  const tr=im.trim||{x:0,y:0,w:im.w,h:im.h};
+  // el sprite recortado empieza en (tr.x,tr.y) del lienzo original
+  return [a,b,c,d,
+    st.x+a*(tr.x-im.w/2)+c*(tr.y-im.h/2),
+    st.y+b*(tr.x-im.w/2)+d*(tr.y-im.h/2)];
+}
+// v11: recorta el espacio muerto (transparente) de cada imagen antes de empaquetar
+function v11Trim(im){
+  if(im.trim) return im.trim;
+  try{
+    const cv=document.createElement("canvas"); cv.width=im.w; cv.height=im.h;
+    const cx=cv.getContext("2d",{willReadFrequently:true});
+    cx.drawImage(im.img,0,0);
+    const data=cx.getImageData(0,0,im.w,im.h).data;
+    let minX=im.w,minY=im.h,maxX=-1,maxY=-1;
+    for(let y=0;y<im.h;y++) for(let x=0;x<im.w;x++){
+      if(data[(y*im.w+x)*4+3]>0){
+        if(x<minX)minX=x; if(x>maxX)maxX=x;
+        if(y<minY)minY=y; if(y>maxY)maxY=y;
+      }
+    }
+    im.trim = maxX<0 ? {x:0,y:0,w:1,h:1}
+      : {x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  }catch(e){ im.trim={x:0,y:0,w:im.w,h:im.h}; }
+  return im.trim;
 }
 // Construye los 3 archivos del spritemap. Devuelve null si no hay capas.
 function v10Build(){
   if(!v10.layers.length) return null;
   const usedImgIds=[...new Set(v10.layers.map(l=>l.imgId))];
-  const items=usedImgIds.map(id=>({key:id,w:v10Imgs[id].w,h:v10Imgs[id].h}));
+  usedImgIds.forEach(id=>v11Trim(v10Imgs[id])); // fuera espacio muerto
+  const items=usedImgIds.map(id=>({key:id,w:v10Imgs[id].trim.w,h:v10Imgs[id].trim.h}));
   const pack=v10Pack(items);
   const atlasCv=document.createElement("canvas");
   atlasCv.width=pack.W; atlasCv.height=pack.H;
@@ -2394,14 +2602,14 @@ function v10Build(){
   const spriteName={};
   usedImgIds.forEach((id,i)=>{
     spriteName[id]=String(i).padStart(4,"0");
-    const r=pack.rects[id];
-    ac.drawImage(v10Imgs[id].img,r.x,r.y,r.w,r.h);
+    const r=pack.rects[id], tr=v10Imgs[id].trim;
+    ac.drawImage(v10Imgs[id].img,tr.x,tr.y,tr.w,tr.h,r.x,r.y,r.w,r.h);
   });
   const atlas={ATLAS:{SPRITES:usedImgIds.map(id=>{
       const r=pack.rects[id];
       return {SPRITE:{name:spriteName[id],x:r.x,y:r.y,w:r.w,h:r.h,rotated:false}};
     })},
-    meta:{app:"Editor Spritemaps v10",version:"10",image:"spritemap1.png",
+    meta:{app:"Editor Spritemaps v11",version:"11",image:"spritemap1.png",
           format:"RGBA8888",size:{w:pack.W,h:pack.H},resolution:"1"}};
   const leafName=id=>"pieza "+spriteName[id];
   const rootName=(v10.name||"mi personaje")+" root";
@@ -2417,18 +2625,18 @@ function v10Build(){
         const si={SN:leafName(layer.imgId),FF:0,LP:"SF",TRP:{x:0,y:0},
                   MX:v10Matrix(st,v10Imgs[layer.imgId])};
         if(st.opacity<1) si.C={AM:Math.max(0,st.opacity)};
+        if(st.blend==="screen") si.B=5;       // verificado en el juego base
+        else if(st.blend==="overlay") si.B=11; // verificado en el juego base
         el.E=[{SI:si}];
       }
       return el;
     });
     return {LN:layer.name,FR:FR};
   });
-  let I=0;
-  const sections=v10.frames.map(fr=>{
-    const el={N:fr.name,I:I,DU:fr.dur,
-      E:[{SI:{SN:rootName,FF:I,LP:"PO",TRP:{x:0,y:0},MX:[1,0,0,1,0,0]}}]}; // FF=I: el símbolo raíz sigue la línea completa, no reinicia en cada sección
-    I+=fr.dur; return el;
-  });
+  // v11: UNA sola animación = UN solo bloque. Las poses ya no son secciones
+  // separadas (eso hacía que el juego solo reprodujera la primera y quedara tieso).
+  const sections=[{N:(v10.animName||"idle"),I:0,DU:totalDur,
+    E:[{SI:{SN:rootName,FF:0,LP:"PO",TRP:{x:0,y:0},MX:[1,0,0,1,0,0]}}]}];
   const anim={
     AN:{N:v10.name,SN:rootName,
         STI:{SI:{SN:rootName,FF:0,LP:"PO",TRP:{x:0,y:0},
@@ -2472,9 +2680,10 @@ v10El("v10ToViewer").onclick=()=>{
   const url=built.atlasCv.toDataURL("image/png");
   const r=applyLoadedSpritemap(built.atlas,built.anim,{url:url,w:built.W,h:built.H});
   if(r.ok){
-    smLoadNote("✅ Tu spritemap del editor v10 cargado en el visor: "+SPRITES.length+
+    showMode("view"); showTab("map");
+    smLoadNote("✅ Tu spritemap del editor v11 cargado en el visor: "+SPRITES.length+
       " partes, "+TOTAL_FRAMES+" frames. Dale Play abajo para verlo armado.");
-    v10Note("✅ Cargado en el visor de abajo (sección 3). Dale Play para verlo como en el juego.");
+    v10Note("✅ Cargado en Visualizadores → Spritemaps. Dale Play para verlo como en el juego: una sola animación «"+v10.animName+"».");
     document.getElementById("smAnimCanvas").scrollIntoView({behavior:"smooth"});
   }else v10Note("❌ No se pudo cargar en el visor: "+r.error);
 };
@@ -2485,12 +2694,12 @@ function v10Serialize(){
     const im=v10Imgs[id];
     imgs[id]={name:im.name,src:im.src,w:im.w,h:im.h};
   });
-  return JSON.stringify({app:"editor-spritemaps-v10",project:JSON.parse(v10Snapshot()),
+  return JSON.stringify({app:"editor-spritemaps-v11",project:JSON.parse(v10Snapshot()),
                          imgs:imgs,seq:v10Seq});
 }
 function v10LoadProject(json){
   const o=JSON.parse(json);
-  if(!o||o.app!=="editor-spritemaps-v10"||!o.project) throw new Error("no es un proyecto v10");
+  if(!o||(o.app!=="editor-spritemaps-v11"&&o.app!=="editor-spritemaps-v10")||!o.project) throw new Error("no es un proyecto del editor");
   const ids=Object.keys(o.imgs||{});
   return Promise.all(ids.map(id=>new Promise(res=>{
     const d=o.imgs[id], im=new Image();
@@ -2507,12 +2716,12 @@ let v10SaveTimer=null;
 function v10Autosave(){
   clearTimeout(v10SaveTimer);
   v10SaveTimer=setTimeout(()=>{
-    try{ localStorage.setItem("v10-project",v10Serialize()); }catch(e){}
+    try{ localStorage.setItem("v11-project",v10Serialize()); }catch(e){}
   },400);
 }
 v10El("v10SaveProj").onclick=()=>{
   downloadBlob(new Blob([v10Serialize()],{type:"application/json"}),
-               v10SafeName()+"-proyecto-v10.json");
+               v10SafeName()+"-proyecto-v11.json");
   v10Note("⬇ Proyecto guardado con sus imágenes adentro.");
 };
 v10El("v10InProj").onchange=e=>{
@@ -2520,12 +2729,12 @@ v10El("v10InProj").onchange=e=>{
   const r=new FileReader();
   r.onload=()=>{ v10LoadProject(r.result)
     .then(()=>v10Note("✅ Proyecto abierto: "+v10.layers.length+" capa(s), "+v10.frames.length+" frame(s)."))
-    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v10.")); };
+    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v11.")); };
   r.readAsText(f);
 };
 v10El("v10New").onclick=()=>{
   v10PushHistory();
-  v10.layers=[]; v10.frames=[{name:"idle",dur:12,state:{}}];
+  v10.layers=[]; v10.animName="idle"; v10.frames=[{name:"pose 1",dur:12,state:{}}];
   v10.cur=0; v10.sel=null;
   v10Refresh(); v10Autosave();
   v10Note("Proyecto nuevo. Importa sprites para empezar (Deshacer lo recupera).");
@@ -2566,7 +2775,7 @@ v10El("v10Demo").onclick=()=>{
 // Arranque: restaura autoguardado si existe
 v10SyncInputs(); v10Refresh();
 try{
-  const saved=localStorage.getItem("v10-project");
+  const saved=localStorage.getItem("v11-project")||localStorage.getItem("v10-project");
   if(saved) v10LoadProject(saved).then(()=>{
     if(v10.layers.length)
       v10Note("↩ Proyecto autoguardado restaurado: "+v10.layers.length+
@@ -2576,7 +2785,9 @@ try{
 // Para verificar la página sin manos (pruebas)
 window.__v10={get state(){return v10;},imgs:v10Imgs,addImages:v10AddImages,
   build:v10Build,pack:v10Pack,matrix:v10Matrix,undo:v10Undo,redo:v10Redo,
-  serialize:v10Serialize,loadProject:v10LoadProject,refresh:v10Refresh};
+  serialize:v10Serialize,loadProject:v10LoadProject,refresh:v10Refresh,
+  trim:v11Trim,showMode:showMode};
+window.__v11=window.__v10;
 
 </script>
 </body>
