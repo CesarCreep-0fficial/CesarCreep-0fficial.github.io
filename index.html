@@ -67,10 +67,14 @@
   .v11arrows{display:grid;grid-template-columns:56px 56px 56px;gap:6px;justify-content:start}
   .v11arrows button{min-height:52px;font-size:20px}
   @media(max-width:640px){.v11stageWrap{grid-template-columns:52px 1fr 52px}}
+  .v12modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .v12modal.on{display:flex}.v12modalBox{background:var(--bg,#fff);color:var(--text,#111);border-radius:16px;padding:18px;max-width:480px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  .v12modalBox button{display:block;width:100%;margin:8px 0;min-height:52px}
+  .v11rail .v12arrow{font-size:22px;min-height:60px}
 </style>
 </head>
 <body>
-<h1>Visualizadores y Editores de Spritesheets y Spritemaps <small>(v11 · editor magistral)</small></h1>
+<h1>Visualizadores y Editores de Spritesheets y Spritemaps <small>(v12 · fps verdaderos)</small></h1>
 <p>Hay <b>dos formatos</b> y se confunden fácil. Arriba eliges <b>Visualizadores</b> (ver spritesheets y spritemaps) o <b>Editores</b> (crear y corregir los tuyos).</p>
 <ul>
   <li><b>Spritesheet (clásico):</b> el PNG trae <b>frames completos</b> (el personaje entero en cada cuadro) y un XML dice dónde está cada frame.</li>
@@ -259,7 +263,7 @@
 
 
 <div class="card v10" id="v10Editor">
-  <h3 style="margin:4px 0">🆕 Editor v11: crea tu spritemap desde cero</h3>
+  <h3 style="margin:4px 0">🆕 Editor v12: crea tu spritemap desde cero</h3>
   <p class="note">Importa varios sprites, la página los empaqueta en un atlas, los ordenas por capas, los animas en la línea de tiempo y exportas el ZIP con <code>spritemap1.png</code> + <code>spritemap1.json</code> + <code>Animation.json</code>, listo para el juego. Solo se mueve la capa <b>seleccionada</b> en la lista (tocar otra pieza en el lienzo ya no la roba). Arrastra la seleccionada para moverla y usa la <b>manivela</b> (línea + círculo) para girarla suave.</p>
   <div class="v10bar">
     <button id="v10Undo">↩ Deshacer</button><button id="v10Redo">↪ Rehacer</button>
@@ -275,12 +279,12 @@
   <p class="note" id="v10ModeNote">Piezas: cada imagen es una capa (cabeza, brazo, pierna...) y todas se ven juntas en cada frame de la línea de tiempo.</p>
   <div class="v10row">
     <label>Nombre <input id="v10Name" type="text" value="mi personaje" style="width:170px"></label>
-    <label>fps <input id="v10Fps" type="number" value="24" min="1" max="60" style="width:70px"></label>
+    <label>fps global <input id="v10Fps" type="number" value="12" min="1" max="60" style="width:70px"></label>
     <label>Escena <input id="v10StageW" type="number" value="1280" style="width:84px"> × <input id="v10StageH" type="number" value="720" style="width:84px"></label>
   </div>
   <div class="v10row">
     <label><b>Nombre de la animación (un solo bloque)</b> <input id="v11AnimName" type="text" value="idle" style="width:150px"></label>
-    <span class="note">Todas las poses de la línea de tiempo forman <b>esta única animación</b>. Ya no se exporta una animación por frame: eso dejaba al personaje tieso en la primera pose.</span>
+    <span class="note">Los <b>fps son globales y verdaderos</b>: 7 frames dibujados se exportan como 7 frames. Ya no hay «Dura» multiplicando. Al añadir un frame la página pregunta si sigue esta animación o empieza una nueva.</span>
   </div>
   <p>
     <button type="button" class="filebtn" onclick="document.getElementById('v10InImgs').click()">📥 Importar sprites (puedes elegir varios)</button>
@@ -294,17 +298,25 @@
     <input type="file" id="v10InProj" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px" tabindex="-1">
     <span class="note">El proyecto también se autoguardada en este navegador si cabe.</span>
   </p>
+  <div class="v10row"><label>Vista del editor <select id="v12ViewMode">
+      <option value="real">Real (escena completa, ej. 1200×1200)</option>
+      <option value="comprimida" selected>Comprimida (sin espacio vacío, manija alcanzable)</option>
+    </select></label><span class="note">Solo cambia cómo lo ves para editar; no cambia coordenadas ni la exportación.</span></div>
   <div class="v11stageWrap">
     <div class="v11rail">
       <button id="v11UndoSide" title="Deshacer">↩<br>Deshacer</button>
       <button id="v11RedoSide" title="Rehacer">↪<br>Rehacer</button>
       <button id="v11OnionPrevBtn" class="on" title="Cebolla: pose anterior">🧅◀<br>Atrás</button>
+      <button id="v12UpSide" class="v12arrow" title="Mover capa seleccionada arriba (Y-)">▲<br>Y</button>
+      <button id="v12LeftSide" class="v12arrow" title="Mover capa seleccionada izquierda (X-)">◀<br>X</button>
     </div>
     <canvas id="v10Stage" class="checker" width="960" height="540"></canvas>
     <div class="v11rail">
       <button id="v11PrevSide" title="Pose anterior">⏮<br>Pose</button>
       <button id="v11NextSide" title="Pose siguiente">⏭<br>Pose</button>
       <button id="v11OnionNextBtn" title="Cebolla: pose siguiente">🧅▶<br>Adelante</button>
+      <button id="v12DownSide" class="v12arrow" title="Mover capa seleccionada abajo (Y+)">▼<br>Y</button>
+      <button id="v12RightSide" class="v12arrow" title="Mover capa seleccionada derecha (X+)">▶<br>X</button>
     </div>
   </div>
   <div class="v10row">
@@ -314,7 +326,7 @@
     <label><input type="checkbox" id="v11OnionNext" style="width:auto"> Cebolla adelante</label>
     <span class="note">Cada cebolla se activa por separado, no van juntas.</span>
   </div>
-  <h4 style="margin:10px 0 2px">Línea de tiempo · poses de una sola animación</h4>
+  <h4 style="margin:10px 0 2px">Línea de tiempo · frames verdaderos por animación</h4>
   <div class="v10tl" id="v10Timeline"></div>
   <div class="v10row">
     <button id="v10FrameAdd">+ Frame</button><button id="v10FrameDup">⧉ Duplicar frame</button>
@@ -323,7 +335,7 @@
   </div>
   <div class="v10row">
     <label>Etiqueta de la pose <input id="v10FrameName" type="text" style="width:150px"></label> <span class="note">(solo para organizarte, no crea otra animación)</span>
-    <label>Dura <input id="v10FrameDur" type="number" value="12" min="1" max="999" style="width:70px"> frames</label>
+    <span id="v12TotalInfo" class="note"></span>
   </div>
   <h4 style="margin:10px 0 2px">Capas (la de arriba se dibuja encima)</h4>
   <div class="v10layers" id="v10Layers"></div>
@@ -373,6 +385,16 @@
     <p class="note">Cada frame guarda su propia posición de cada capa: mueve la pieza en un frame, pasa al siguiente y muévela otra vez para animarla. Agregar, borrar o reordenar capas afecta a todos los frames; mover, girar y ocultar es por frame.</p>
   </div>
   <p id="v10Info" class="note">Sin sprites todavía. Importa varios o toca «Probar con piezas de ejemplo».</p>
+<div id="v12FrameModal" class="v12modal" role="dialog" aria-modal="true">
+  <div class="v12modalBox">
+    <h3 style="margin-top:0">Añadir frame</h3>
+    <p id="v12FrameModalText"></p>
+    <button id="v12FrameFollow">Seguir la animación anterior</button>
+    <label>Nombre de la nueva animación <input id="v12NewAnimName" type="text" placeholder="ej. singLEFT" style="width:100%"></label>
+    <button id="v12FrameNew">Empezar una animación nueva</button>
+    <button id="v12FrameCancel">Cancelar</button>
+  </div>
+</div>
 </div>
 
 <h2>3 · La animación: el personaje armado en vivo</h2>
@@ -2050,8 +2072,8 @@ fpsRange.oninput=()=>{ fpsNow=+fpsRange.value; fpsVal.textContent=fpsNow+" fps";
    cada frame guarda la transformación de cada capa. Modo "frames": cada imagen
    importada crea su frame completo (solo esa capa visible), como un spritesheet
    clásico pero exportado en formato spritemap moderno. */
-let v10={mode:"piezas",name:"mi personaje",animName:"idle",fps:24,stageW:1280,stageH:720,
-  cur:0,sel:null,layers:[],frames:[{name:"pose 1",dur:12,state:{}}],
+let v10={mode:"piezas",name:"mi personaje",animName:"idle",fps:12,stageW:1280,stageH:720,viewMode:"comprimida",
+  cur:0,sel:null,layers:[],frames:[{name:"pose 1",anim:"idle",dur:1,state:{}}],
   playing:false,timer:null};
 let v10Imgs={}; // id -> {img,w,h,name,src}
 let v10Seq=1, v10UndoStack=[], v10RedoStack=[], v10PendingSnap=null;
@@ -2065,8 +2087,29 @@ function v10St(fi,layer){
 }
 function v10CurSt(layer){ return v10St(v10.cur,layer); }
 function v10SelLayer(){ return v10.layers.find(l=>l.id===v10.sel)||null; }
+// v12: cada frame dibujado = 1 frame exportado. fps global manda la velocidad.
+function v12NormalizeFrames(){
+  if(!v10.frames.length) v10.frames=[{name:"pose 1",anim:v10.animName||"idle",dur:1,state:{}}];
+  v10.frames.forEach(fr=>{ fr.dur=1; fr.anim=(fr.anim||v10.animName||"idle").trim()||"idle"; });
+  v10.cur=Math.max(0,Math.min(v10.cur,v10.frames.length-1));
+  v10.animName=v10.frames[v10.cur].anim;
+}
+function v12Sections(){
+  v12NormalizeFrames(); const out=[];
+  v10.frames.forEach((fr,i)=>{
+    const last=out[out.length-1];
+    if(last&&last.name===fr.anim&&last.start+last.count===i) last.count++;
+    else out.push({name:fr.anim,start:i,count:1});
+  });
+  return out;
+}
+function v12TotalText(){
+  const secs=v12Sections().map(x=>x.name+" "+x.count).join(" + ");
+  return v10.frames.length+" frame(s) dibujado(s) = "+v10.frames.length+" exportado(s) · "+
+    v10.fps+" fps global · dura "+(v10.frames.length/v10.fps).toFixed(2)+" s · "+secs;
+}
 function v10Snapshot(){
-  return JSON.stringify({mode:v10.mode,name:v10.name,animName:v10.animName,fps:v10.fps,stageW:v10.stageW,
+  return JSON.stringify({mode:v10.mode,name:v10.name,animName:v10.animName,fps:v10.fps,viewMode:v10.viewMode,stageW:v10.stageW,
     stageH:v10.stageH,cur:v10.cur,sel:v10.sel,layers:v10.layers,frames:v10.frames});
 }
 function v10Restore(snap){
@@ -2075,7 +2118,8 @@ function v10Restore(snap){
   v10.animName=o.animName||(o.frames&&o.frames[0]&&o.frames[0].name)||"idle"; // proyectos v10: la 1ª pose solía llamarse como la animación
   v10.fps=o.fps; v10.stageW=o.stageW; v10.stageH=o.stageH;
   v10.cur=Math.min(o.cur,o.frames.length-1); v10.sel=o.sel;
-  v10.layers=o.layers; v10.frames=o.frames;
+  v10.layers=o.layers; v10.frames=o.frames; v10.viewMode=o.viewMode||"comprimida";
+  v12NormalizeFrames(); // v12: proyectos viejos con Dura 12 ya no se duplican
   v10SyncInputs(); v10Refresh();
 }
 function v10PushHistory(){
@@ -2084,12 +2128,12 @@ function v10PushHistory(){
   v10RedoStack=[];
 }
 function v10Undo(){
-  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v11."); return; }
+  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v12."); return; }
   v10RedoStack.push(v10Snapshot()); v10Restore(v10UndoStack.pop());
   v10Note("↩ Deshecho.");
 }
 function v10Redo(){
-  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v11."); return; }
+  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v12."); return; }
   v10UndoStack.push(v10Snapshot()); v10Restore(v10RedoStack.pop());
   v10Note("↪ Rehecho.");
 }
@@ -2109,9 +2153,32 @@ function v10BindHistory(el){
     v10PendingSnap=null; v10Autosave();
   });
 }
-function v10Fit(){ return Math.min(v10Cv.width/v10.stageW, v10Cv.height/v10.stageH); }
+function v12View(){
+  const realFit=Math.min(v10Cv.width/v10.stageW, v10Cv.height/v10.stageH);
+  if(v10.viewMode!=="comprimida"||!v10.layers.length)
+    return {fit:realFit,ox:v10Cv.width/2,oy:v10Cv.height/2};
+  // Comprimida: encuadra solo el dibujo real (bbox sin transparente) del frame actual.
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9,found=false;
+  for(const layer of v10.layers){
+    const im=v10Imgs[layer.imgId]; if(!im) continue;
+    const st=v10CurSt(layer); if(!st.visible) continue;
+    const tr=v11Trim(im), a=st.rot*Math.PI/180, cos=Math.cos(a), sin=Math.sin(a);
+    const sx=st.scale*(st.flip?-1:1), sy=st.scale;
+    [[tr.x-im.w/2,tr.y-im.h/2],[tr.x+tr.w-im.w/2,tr.y-im.h/2],
+     [tr.x-im.w/2,tr.y+tr.h-im.h/2],[tr.x+tr.w-im.w/2,tr.y+tr.h-im.h/2]].forEach(([lx,ly])=>{
+      const wx=st.x+lx*sx*cos-ly*sy*sin, wy=st.y+lx*sx*sin+ly*sy*cos;
+      minX=Math.min(minX,wx);maxX=Math.max(maxX,wx);minY=Math.min(minY,wy);maxY=Math.max(maxY,wy);found=true;
+    });
+  }
+  if(!found) return {fit:realFit,ox:v10Cv.width/2,oy:v10Cv.height/2};
+  const bw=Math.max(1,maxX-minX), bh=Math.max(1,maxY-minY);
+  const fit=Math.min((v10Cv.width-110)/bw,(v10Cv.height-130)/bh);
+  const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  return {fit:fit,ox:v10Cv.width/2-cx*fit,oy:(v10Cv.height+44)/2-cy*fit};
+}
+function v10Fit(){ return v12View().fit; }
 function v10DrawFrameLayers(fi,alphaMul){
-  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  const view=v12View(), fit=view.fit, cx=view.ox, cy=view.oy;
   for(const layer of v10.layers){ // de abajo hacia arriba
     const im=v10Imgs[layer.imgId]; if(!im) continue;
     const st=v10St(fi,layer); if(!st.visible) continue;
@@ -2127,9 +2194,10 @@ function v10DrawFrameLayers(fi,alphaMul){
 }
 function v10Draw(){
   resetCanvasCtx(v10Cx,v10Cv);
-  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  const view=v12View(), fit=view.fit, cx=view.ox, cy=view.oy;
   v10Cx.strokeStyle="#888"; v10Cx.lineWidth=2;
-  v10Cx.strokeRect(cx-v10.stageW*fit/2, cy-v10.stageH*fit/2, v10.stageW*fit, v10.stageH*fit);
+  if(v10.viewMode!=="comprimida")
+    v10Cx.strokeRect(cx-v10.stageW*fit/2, cy-v10.stageH*fit/2, v10.stageW*fit, v10.stageH*fit);
   v10Cx.strokeStyle="rgba(255,45,85,.6)"; v10Cx.lineWidth=1;
   v10Cx.beginPath(); v10Cx.moveTo(cx-14,cy); v10Cx.lineTo(cx+14,cy);
   v10Cx.moveTo(cx,cy-14); v10Cx.lineTo(cx,cy+14); v10Cx.stroke();
@@ -2144,22 +2212,25 @@ function v10Draw(){
     v10Cx.save();
     v10Cx.translate(cx+st.x*fit, cy+st.y*fit);
     v10Cx.rotate(st.rot*Math.PI/180);
+    const tr=v10.viewMode==="comprimida"?v11Trim(im):{x:0,y:0,w:im.w,h:im.h};
+    const bx=(tr.x-im.w/2)*st.scale*fit, by=(tr.y-im.h/2)*st.scale*fit;
+    const bw=tr.w*st.scale*fit, bh=tr.h*st.scale*fit;
     v10Cx.strokeStyle="#ff2d55"; v10Cx.lineWidth=3;
-    v10Cx.strokeRect(-im.w*st.scale*fit/2,-im.h*st.scale*fit/2,
-                     im.w*st.scale*fit, im.h*st.scale*fit);
-    // v11 manivela: línea + círculo arriba de la pieza para girar suave con el dedo
-    const hy=-im.h*st.scale*fit/2-38;
+    v10Cx.strokeRect(bx,by,bw,bh);
+    // manivela sobre el dibujo real en vista comprimida: alcanzable con el dedo
+    const hx=bx+bw/2, hy=by-38;
     v10Cx.strokeStyle="#007aff"; v10Cx.lineWidth=3;
-    v10Cx.beginPath(); v10Cx.moveTo(0,-im.h*st.scale*fit/2); v10Cx.lineTo(0,hy); v10Cx.stroke();
-    v10Cx.fillStyle="#007aff"; v10Cx.beginPath(); v10Cx.arc(0,hy,15,0,7); v10Cx.fill();
+    v10Cx.beginPath(); v10Cx.moveTo(hx,by); v10Cx.lineTo(hx,hy); v10Cx.stroke();
+    v10Cx.fillStyle="#007aff"; v10Cx.beginPath(); v10Cx.arc(hx,hy,15,0,7); v10Cx.fill();
     v10Cx.fillStyle="#fff"; v10Cx.font="bold 15px system-ui"; v10Cx.textAlign="center";
-    v10Cx.fillText("⟳",0,hy+5);
+    v10Cx.fillText("⟳",hx,hy+5);
     v10Cx.restore();
   }
   v10Cx.globalAlpha=1; v10Cx.globalCompositeOperation="source-over";
   const fr=v10.frames[v10.cur];
-  v10El("v10FrameInfo").textContent="Animación «"+v10.animName+"» · pose "+(v10.cur+1)+"/"+v10.frames.length+
-    " ("+fr.name+") · dura "+fr.dur+" · "+v10.layers.length+" capa(s)";
+  v10El("v10FrameInfo").textContent="Animación «"+fr.anim+"» · frame "+(v10.cur+1)+"/"+v10.frames.length+
+    " ("+fr.name+") · "+v10.fps+" fps global · "+v10.layers.length+" capa(s)";
+  const ti=v10El("v12TotalInfo"); if(ti) ti.textContent=v12TotalText();
 }
 function v10BuildLayers(){
   const box=v10El("v10Layers"); box.innerHTML="";
@@ -2202,7 +2273,7 @@ function v10BuildTimeline(){
   const box=v10El("v10Timeline"); box.innerHTML="";
   v10.frames.forEach((fr,i)=>{
     const b=document.createElement("button");
-    b.textContent=(i+1)+". "+fr.name+"\n("+fr.dur+")";
+    b.textContent=(i+1)+". "+fr.name+"\n["+fr.anim+"]";
     b.style.whiteSpace="pre-line";
     if(i===v10.cur) b.classList.add("on");
     b.onclick=()=>{ v10Stop(); v10.cur=i; v10Refresh(); };
@@ -2213,7 +2284,7 @@ function v10SyncSel(){
   const sel=v10SelLayer();
   v10El("v10SelInfo").textContent=sel?sel.name:"ninguna, importa sprites primero";
   const dis=!sel;
-  ["v10LayerName","v11LayerGroup","v11Blend","v11Up","v11Down","v11Left","v11Right",
+  ["v10LayerName","v11LayerGroup","v11Blend","v11Up","v11Down","v11Left","v11Right","v12UpSide","v12DownSide","v12LeftSide","v12RightSide",
    "v10X","v10Y","v10Scale","v10Rot","v10Opacity","v10Flip","v10Visible",
    "v10LayerDup","v10LayerDel","v10Center","v10ResetT"].forEach(id=>{ v10El(id).disabled=dis; });
   if(!sel) return;
@@ -2232,7 +2303,9 @@ function v10SyncSel(){
   v10El("v10Visible").checked=!!st.visible;
 }
 function v10SyncInputs(){
+  v12NormalizeFrames();
   v10El("v11AnimName").value=v10.animName||"idle";
+  v10El("v12ViewMode").value=v10.viewMode||"comprimida";
   v10El("v10Mode").value=v10.mode;
   v10El("v10Name").value=v10.name;
   v10El("v10Fps").value=v10.fps;
@@ -2247,8 +2320,9 @@ function v10ModeNote(){
 }
 function v10Refresh(){
   const fr=v10.frames[v10.cur];
+  v12NormalizeFrames();
   v10El("v10FrameName").value=fr.name;
-  v10El("v10FrameDur").value=fr.dur;
+  v10El("v11AnimName").value=fr.anim;
   v10BuildLayers(); v10BuildTimeline(); v10SyncSel(); v10Draw();
 }
 function v10AddImages(list){ // list: [{name,src,img,w,h}]
@@ -2265,8 +2339,8 @@ function v10AddImages(list){ // list: [{name,src,img,w,h}]
       v10.frames.forEach(fr=>{ fr.state[layer.id]=Object.assign(v10DefSt(),{visible:false}); });
       const reuse=(v10.layers.length===1 && v10.frames.length===1 &&
                    !Object.keys(v10.frames[0].state).some(id=>id!==layer.id));
-      const fr=reuse?v10.frames[0]:{name:"pose "+(v10.frames.length+1),dur:6,state:{}};
-      if(reuse){ fr.name="pose 1"; fr.dur=6; }
+      const fr=reuse?v10.frames[0]:{name:"pose "+(v10.frames.length+1),anim:v10.animName||"idle",dur:1,state:{}};
+      if(reuse){ fr.name="pose 1"; fr.dur=1; }
       v10.layers.forEach(l=>{ fr.state[l.id]=Object.assign(v10DefSt(),{visible:l.id===layer.id}); });
       if(!reuse) v10.frames.push(fr);
       if(k===0) v10.cur=reuse?0:firstNewFrame;
@@ -2308,7 +2382,7 @@ v10El("v10Mode").onchange=e=>{ v10.mode=e.target.value; v10ModeNote(); v10Autosa
     ? "Modo frames completos: lo próximo que importes crea un frame por imagen."
     : "Modo piezas por capas: lo próximo que importes se suma como capas."); };
 [["v10Name",v=>{v10.name=v||"mi personaje";}],
- ["v10Fps",v=>{v10.fps=Math.max(1,Math.min(60,+v||24));}],
+ ["v10Fps",v=>{v10.fps=Math.max(1,Math.min(60,+v||12)); v10Draw();}],
  ["v10StageW",v=>{v10.stageW=Math.max(16,+v||1280); v10Draw();}],
  ["v10StageH",v=>{v10.stageH=Math.max(16,+v||720); v10Draw();}]
 ].forEach(([id,fn])=>{
@@ -2319,11 +2393,7 @@ v10El("v10FrameName").addEventListener("input",e=>{
   v10.frames[v10.cur].name=e.target.value||"frame"; v10BuildTimeline(); v10Draw();
 });
 v10BindHistory(v10El("v10FrameName"));
-v10El("v10FrameDur").addEventListener("input",e=>{
-  v10.frames[v10.cur].dur=Math.max(1,Math.min(999,+e.target.value||1));
-  v10BuildTimeline(); v10Draw();
-});
-v10BindHistory(v10El("v10FrameDur"));
+// v12: sin Dura. Un frame dibujado dura exactamente 1 frame a los fps globales.
 v10El("v10LayerName").addEventListener("input",e=>{
   const sel=v10SelLayer(); if(!sel) return;
   sel.name=e.target.value||sel.name; v10BuildLayers(); v10SyncSel();
@@ -2343,8 +2413,14 @@ v10El("v10Visible").onchange=e=>{ const s=v10SelLayer(); if(!s)return;
   v10PushHistory(); v10CurSt(s).visible=e.target.checked; v10Refresh(); v10Autosave(); };
 // v11: nombre único de animación, grupo, fusión, flechitas y laterales
 v10El("v11AnimName").addEventListener("input",e=>{
-  v10.animName=e.target.value.trim()||"idle"; v10Draw();
+  const old=v10.frames[v10.cur].anim, nw=e.target.value.trim()||"idle";
+  v10.frames.forEach(fr=>{ if(fr.anim===old) fr.anim=nw; });
+  v10.animName=nw; v10BuildTimeline(); v10Draw();
 });
+v10El("v12ViewMode").onchange=e=>{ v10.viewMode=e.target.value; v10Draw(); v10Autosave();
+  v10Note(v10.viewMode==="comprimida"
+    ? "Vista comprimida: se encuadra el dibujo sin espacio vacío y la manija queda alcanzable."
+    : "Vista real: escena completa a su resolución, con todo el espacio vacío."); };
 v10BindHistory(v10El("v11AnimName"));
 v10El("v11LayerGroup").addEventListener("input",e=>{
   const s=v10SelLayer(); if(!s)return;
@@ -2364,7 +2440,8 @@ function v11Nudge(dx,dy){
   v11GroupLayers(s).forEach(l=>{ const st=v10CurSt(l); st.x+=dx; st.y+=dy; });
   v10Refresh(); v10Autosave();
 }
-[["v11Up",0,-1],["v11Down",0,1],["v11Left",-1,0],["v11Right",1,0]].forEach(([id,dx,dy])=>{
+[["v11Up",0,-1],["v11Down",0,1],["v11Left",-1,0],["v11Right",1,0],
+ ["v12UpSide",0,-1],["v12DownSide",0,1],["v12LeftSide",-1,0],["v12RightSide",1,0]].forEach(([id,dx,dy])=>{
   v10El(id).onclick=()=>{ const step=+v10El("v11Step").value||5; v11Nudge(dx*step,dy*step); };
 });
 v10El("v11UndoSide").onclick=v10Undo;
@@ -2403,17 +2480,34 @@ v10El("v10LayerDel").onclick=()=>{
   v10Refresh(); v10Autosave();
 };
 // Línea de tiempo
-v10El("v10FrameAdd").onclick=()=>{
+function v12AddFrame(anim){
   v10PushHistory();
   const copy=JSON.parse(JSON.stringify(v10.frames[v10.cur]));
-  copy.name="pose "+(v10.frames.length+1);
+  copy.name="pose "+(v10.frames.length+1); copy.anim=anim; copy.dur=1;
   v10.frames.splice(v10.cur+1,0,copy); v10.cur++;
+  v10El("v12FrameModal").classList.remove("on");
   v10Refresh(); v10Autosave();
+  v10Note("Frame añadido a «"+anim+"». "+v12TotalText());
+}
+v10El("v10FrameAdd").onclick=()=>{
+  const curAnim=v10.frames[v10.cur].anim;
+  v10El("v12FrameModalText").textContent=
+    "¿El nuevo frame sigue la animación «"+curAnim+"» o empieza una animación nueva?";
+  v10El("v12FrameFollow").textContent="Seguir «"+curAnim+"»";
+  v10El("v12NewAnimName").value="";
+  v10El("v12FrameModal").classList.add("on");
 };
+v10El("v12FrameFollow").onclick=()=>v12AddFrame(v10.frames[v10.cur].anim);
+v10El("v12FrameNew").onclick=()=>{
+  const nw=v10El("v12NewAnimName").value.trim();
+  if(!nw){ v10El("v12NewAnimName").focus(); return; }
+  v12AddFrame(nw);
+};
+v10El("v12FrameCancel").onclick=()=>v10El("v12FrameModal").classList.remove("on");
 v10El("v10FrameDup").onclick=()=>{
   v10PushHistory();
   const copy=JSON.parse(JSON.stringify(v10.frames[v10.cur]));
-  copy.name=v10.frames[v10.cur].name+" copia";
+  copy.name=v10.frames[v10.cur].name+" copia"; copy.dur=1;
   v10.frames.splice(v10.cur+1,0,copy); v10.cur++;
   v10Refresh(); v10Autosave();
 };
@@ -2448,7 +2542,7 @@ v10El("v10Play").onclick=()=>{
   const step=()=>{
     if(!v10.playing) return;
     v10Refresh();
-    const ms=Math.max(16, v10.frames[v10.cur].dur*1000/v10.fps);
+    const ms=1000/v10.fps; // fps global verdadero: 1 frame dibujado por paso
     v10.timer=setTimeout(()=>{ v10.cur=(v10.cur+1)%v10.frames.length; step(); },ms);
   };
   step();
@@ -2461,7 +2555,7 @@ function v10StagePos(e){
           y:(e.clientY-r.top)*(v10Cv.height/r.height)};
 }
 function v10Hit(p){
-  const fit=v10Fit(), cx=v10Cv.width/2, cy=v10Cv.height/2;
+  const view=v12View(), fit=view.fit, cx=view.ox, cy=view.oy;
   for(let i=v10.layers.length-1;i>=0;i--){ // la de encima primero
     const layer=v10.layers[i], im=v10Imgs[layer.imgId];
     if(!im) continue;
@@ -2470,16 +2564,21 @@ function v10Hit(p){
     const a=-st.rot*Math.PI/180;
     const lx=(dx*Math.cos(a)-dy*Math.sin(a))/st.scale;
     const ly=(dx*Math.sin(a)+dy*Math.cos(a))/st.scale;
-    if(Math.abs(lx)<=im.w/2 && Math.abs(ly)<=im.h/2) return layer;
+    if(v10.viewMode==="comprimida"){
+      const tr=v11Trim(im);
+      if(lx>=tr.x-im.w/2&&lx<=tr.x+tr.w-im.w/2&&ly>=tr.y-im.h/2&&ly<=tr.y+tr.h-im.h/2) return layer;
+    }else if(Math.abs(lx)<=im.w/2 && Math.abs(ly)<=im.h/2) return layer;
   }
   return null;
 }
 function v11HandlePos(layer){
-  const fit=v10Fit(), st=v10CurSt(layer), im=v10Imgs[layer.imgId];
+  const view=v12View(), fit=view.fit, st=v10CurSt(layer), im=v10Imgs[layer.imgId];
   if(!im) return null;
-  const a=st.rot*Math.PI/180, d=im.h*st.scale*fit/2+38;
-  return {x:v10Cv.width/2+st.x*fit+Math.sin(a)*d,
-          y:v10Cv.height/2+st.y*fit-Math.cos(a)*d};
+  const tr=v10.viewMode==="comprimida"?v11Trim(im):{x:0,y:0,w:im.w,h:im.h};
+  const lx=(tr.x+tr.w/2-im.w/2)*st.scale, ly=(tr.y-im.h/2)*st.scale;
+  const a=st.rot*Math.PI/180, cos=Math.cos(a), sin=Math.sin(a);
+  const wx=st.x+lx*cos-ly*sin, wy=st.y+lx*sin+ly*cos;
+  return {x:view.ox+wx*fit+Math.sin(a)*38, y:view.oy+wy*fit-Math.cos(a)*38};
 }
 v10Cv.addEventListener("pointerdown",e=>{
   const p=v10StagePos(e), sel=v10SelLayer();
@@ -2488,7 +2587,7 @@ v10Cv.addEventListener("pointerdown",e=>{
     const hp=v11HandlePos(sel);
     if(hp && Math.hypot(p.x-hp.x,p.y-hp.y)<=28){
       v10Stop(); v10PendingSnap=v10Snapshot();
-      v10Drag={id:sel.id,rotate:true};
+      v10Drag={id:sel.id,rotate:true,view:v12View()};
       try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
       e.preventDefault(); return;
     }
@@ -2503,26 +2602,26 @@ v10Cv.addEventListener("pointerdown",e=>{
   }
   v10Stop();
   v10PendingSnap=v10Snapshot();
-  const st=v10CurSt(layer), fit=v10Fit();
-  v10Drag={id:layer.id,dx:p.x-(v10Cv.width/2+st.x*fit),
-           dy:p.y-(v10Cv.height/2+st.y*fit),
-           start:Object.fromEntries(v11GroupLayers(layer).map(l=>[l.id,{x:v10CurSt(l).x,y:v10CurSt(l).y}]))};
+  const st=v10CurSt(layer), view=v12View(), fit=view.fit;
+  v10Drag={id:layer.id,dx:p.x-(view.ox+st.x*fit),
+           dy:p.y-(view.oy+st.y*fit),
+           view:view,start:Object.fromEntries(v11GroupLayers(layer).map(l=>[l.id,{x:v10CurSt(l).x,y:v10CurSt(l).y}]))};
   try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
   v10Refresh(); e.preventDefault();
 });
 v10Cv.addEventListener("pointermove",e=>{
   if(!v10Drag) return;
   const layer=v10.layers.find(l=>l.id===v10Drag.id); if(!layer) return;
-  const p=v10StagePos(e), fit=v10Fit(), st=v10CurSt(layer);
+  const p=v10StagePos(e), view=v10Drag.view||v12View(), fit=view.fit, st=v10CurSt(layer);
   if(v10Drag.rotate){
-    const cx=v10Cv.width/2+st.x*fit, cy=v10Cv.height/2+st.y*fit;
+    const cx=view.ox+st.x*fit, cy=view.oy+st.y*fit;
     let deg=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI+90;
     deg=((deg+180)%360+360)%360-180;
     st.rot=Math.round(deg);
     v10SyncSel(); v10Draw(); e.preventDefault(); return;
   }
-  const nx=Math.round((p.x-v10Drag.dx-v10Cv.width/2)/fit);
-  const ny=Math.round((p.y-v10Drag.dy-v10Cv.height/2)/fit);
+  const nx=Math.round((p.x-v10Drag.dx-view.ox)/fit);
+  const ny=Math.round((p.y-v10Drag.dy-view.oy)/fit);
   const base=v10Drag.start[layer.id]||{x:st.x,y:st.y};
   const ddx=nx-base.x, ddy=ny-base.y;
   v11GroupLayers(layer).forEach(l=>{
@@ -2609,18 +2708,17 @@ function v10Build(){
       const r=pack.rects[id];
       return {SPRITE:{name:spriteName[id],x:r.x,y:r.y,w:r.w,h:r.h,rotated:false}};
     })},
-    meta:{app:"Editor Spritemaps v11",version:"11",image:"spritemap1.png",
+    meta:{app:"Editor Spritemaps v12",version:"12",image:"spritemap1.png",
           format:"RGBA8888",size:{w:pack.W,h:pack.H},resolution:"1"}};
   const leafName=id=>"pieza "+spriteName[id];
   const rootName=(v10.name||"mi personaje")+" root";
-  const totalDur=v10.frames.reduce((a,f)=>a+f.dur,0);
+  v12NormalizeFrames(); const totalDur=v10.frames.length; // 1 dibujado = 1 exportado
   // Capas del símbolo raíz: la primera del arreglo es la de encima
   // (el render dibuja de la última a la primera, como Animate).
   const rootLayers=[...v10.layers].reverse().map(layer=>{
-    let I=0;
-    const FR=v10.frames.map(fr=>{
+    const FR=v10.frames.map((fr,i)=>{
       const st=fr.state[layer.id]||v10DefSt();
-      const el={I:I,DU:fr.dur,E:[]}; I+=fr.dur;
+      const el={I:i,DU:1,E:[]};
       if(st.visible){
         const si={SN:leafName(layer.imgId),FF:0,LP:"SF",TRP:{x:0,y:0},
                   MX:v10Matrix(st,v10Imgs[layer.imgId])};
@@ -2633,10 +2731,10 @@ function v10Build(){
     });
     return {LN:layer.name,FR:FR};
   });
-  // v11: UNA sola animación = UN solo bloque. Las poses ya no son secciones
-  // separadas (eso hacía que el juego solo reprodujera la primera y quedara tieso).
-  const sections=[{N:(v10.animName||"idle"),I:0,DU:totalDur,
-    E:[{SI:{SN:rootName,FF:0,LP:"PO",TRP:{x:0,y:0},MX:[1,0,0,1,0,0]}}]}];
+  // v12: una sección por animación elegida al añadir frames; frames seguidos
+  // de la misma animación forman un solo bloque con su conteo verdadero.
+  const sections=v12Sections().map(sec=>({N:sec.name,I:sec.start,DU:sec.count,
+    E:[{SI:{SN:rootName,FF:sec.start,LP:"PO",TRP:{x:0,y:0},MX:[1,0,0,1,0,0]}}]}));
   const anim={
     AN:{N:v10.name,SN:rootName,
         STI:{SI:{SN:rootName,FF:0,LP:"PO",TRP:{x:0,y:0},
@@ -2670,8 +2768,8 @@ async function v10ExportZip(){
   ];
   downloadBlob(edMakeZipBlob(files), v10SafeName()+"-spritemap.zip");
   v10Note("⬇ ZIP exportado: spritemap1.png ("+built.W+" × "+built.H+"), spritemap1.json y Animation.json ("+
-    v10.layers.length+" capa(s), "+v10.frames.length+" frame(s), "+built.totalDur+" frames a "+v10.fps+
-    " fps). Descomprímelo y guarda los 3 juntos, como los usa el juego.");
+    v10.layers.length+" capa(s), "+v12TotalText()+
+    "). Descomprímelo y guarda los 3 juntos, como los usa el juego.");
 }
 v10El("v10Export").onclick=v10ExportZip;
 v10El("v10ToViewer").onclick=()=>{
@@ -2681,9 +2779,9 @@ v10El("v10ToViewer").onclick=()=>{
   const r=applyLoadedSpritemap(built.atlas,built.anim,{url:url,w:built.W,h:built.H});
   if(r.ok){
     showMode("view"); showTab("map");
-    smLoadNote("✅ Tu spritemap del editor v11 cargado en el visor: "+SPRITES.length+
+    smLoadNote("✅ Tu spritemap del editor v12 cargado en el visor: "+SPRITES.length+
       " partes, "+TOTAL_FRAMES+" frames. Dale Play abajo para verlo armado.");
-    v10Note("✅ Cargado en Visualizadores → Spritemaps. Dale Play para verlo como en el juego: una sola animación «"+v10.animName+"».");
+    v10Note("✅ Cargado en Visualizadores → Spritemaps. Dale Play para verlo como en el juego: animaciones: "+v12Sections().map(x=>x.name+" ("+x.count+")").join(", ")+".");
     document.getElementById("smAnimCanvas").scrollIntoView({behavior:"smooth"});
   }else v10Note("❌ No se pudo cargar en el visor: "+r.error);
 };
@@ -2694,12 +2792,12 @@ function v10Serialize(){
     const im=v10Imgs[id];
     imgs[id]={name:im.name,src:im.src,w:im.w,h:im.h};
   });
-  return JSON.stringify({app:"editor-spritemaps-v11",project:JSON.parse(v10Snapshot()),
+  v12NormalizeFrames(); return JSON.stringify({app:"editor-spritemaps-v12",project:JSON.parse(v10Snapshot()),
                          imgs:imgs,seq:v10Seq});
 }
 function v10LoadProject(json){
   const o=JSON.parse(json);
-  if(!o||(o.app!=="editor-spritemaps-v11"&&o.app!=="editor-spritemaps-v10")||!o.project) throw new Error("no es un proyecto del editor");
+  if(!o||!["editor-spritemaps-v12","editor-spritemaps-v11","editor-spritemaps-v10"].includes(o.app)||!o.project) throw new Error("no es un proyecto del editor");
   const ids=Object.keys(o.imgs||{});
   return Promise.all(ids.map(id=>new Promise(res=>{
     const d=o.imgs[id], im=new Image();
@@ -2716,12 +2814,12 @@ let v10SaveTimer=null;
 function v10Autosave(){
   clearTimeout(v10SaveTimer);
   v10SaveTimer=setTimeout(()=>{
-    try{ localStorage.setItem("v11-project",v10Serialize()); }catch(e){}
+    try{ localStorage.setItem("v12-project",v10Serialize()); }catch(e){}
   },400);
 }
 v10El("v10SaveProj").onclick=()=>{
   downloadBlob(new Blob([v10Serialize()],{type:"application/json"}),
-               v10SafeName()+"-proyecto-v11.json");
+               v10SafeName()+"-proyecto-v12.json");
   v10Note("⬇ Proyecto guardado con sus imágenes adentro.");
 };
 v10El("v10InProj").onchange=e=>{
@@ -2729,12 +2827,12 @@ v10El("v10InProj").onchange=e=>{
   const r=new FileReader();
   r.onload=()=>{ v10LoadProject(r.result)
     .then(()=>v10Note("✅ Proyecto abierto: "+v10.layers.length+" capa(s), "+v10.frames.length+" frame(s)."))
-    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v11.")); };
+    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v12.")); };
   r.readAsText(f);
 };
 v10El("v10New").onclick=()=>{
   v10PushHistory();
-  v10.layers=[]; v10.animName="idle"; v10.frames=[{name:"pose 1",dur:12,state:{}}];
+  v10.layers=[]; v10.animName="idle"; v10.fps=12; v10.frames=[{name:"pose 1",anim:"idle",dur:1,state:{}}];
   v10.cur=0; v10.sel=null;
   v10Refresh(); v10Autosave();
   v10Note("Proyecto nuevo. Importa sprites para empezar (Deshacer lo recupera).");
@@ -2775,7 +2873,7 @@ v10El("v10Demo").onclick=()=>{
 // Arranque: restaura autoguardado si existe
 v10SyncInputs(); v10Refresh();
 try{
-  const saved=localStorage.getItem("v11-project")||localStorage.getItem("v10-project");
+  const saved=localStorage.getItem("v12-project")||localStorage.getItem("v11-project")||localStorage.getItem("v10-project");
   if(saved) v10LoadProject(saved).then(()=>{
     if(v10.layers.length)
       v10Note("↩ Proyecto autoguardado restaurado: "+v10.layers.length+
@@ -2786,8 +2884,8 @@ try{
 window.__v10={get state(){return v10;},imgs:v10Imgs,addImages:v10AddImages,
   build:v10Build,pack:v10Pack,matrix:v10Matrix,undo:v10Undo,redo:v10Redo,
   serialize:v10Serialize,loadProject:v10LoadProject,refresh:v10Refresh,
-  trim:v11Trim,showMode:showMode};
-window.__v11=window.__v10;
+  trim:v11Trim,showMode:showMode,sections:v12Sections,totalText:v12TotalText,view:v12View,addFrame:v12AddFrame,normalize:v12NormalizeFrames};
+window.__v11=window.__v10; window.__v12=window.__v10;
 
 </script>
 </body>
