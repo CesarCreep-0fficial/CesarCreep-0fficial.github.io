@@ -74,7 +74,7 @@
 </style>
 </head>
 <body>
-<h1>Visualizadores y Editores de Spritesheets y Spritemaps <small>(v12 · fps verdaderos)</small></h1>
+<h1>Visualizadores y Editores de Spritesheets y Spritemaps <small>(v13 · corrección de vista y recorte)</small></h1>
 <p>Hay <b>dos formatos</b> y se confunden fácil. Arriba eliges <b>Visualizadores</b> (ver spritesheets y spritemaps) o <b>Editores</b> (crear y corregir los tuyos).</p>
 <ul>
   <li><b>Spritesheet (clásico):</b> el PNG trae <b>frames completos</b> (el personaje entero en cada cuadro) y un XML dice dónde está cada frame.</li>
@@ -263,7 +263,7 @@
 
 
 <div class="card v10" id="v10Editor">
-  <h3 style="margin:4px 0">🆕 Editor v12: crea tu spritemap desde cero</h3>
+  <h3 style="margin:4px 0">🆕 Editor v13: crea tu spritemap desde cero</h3>
   <p class="note">Importa varios sprites, la página los empaqueta en un atlas, los ordenas por capas, los animas en la línea de tiempo y exportas el ZIP con <code>spritemap1.png</code> + <code>spritemap1.json</code> + <code>Animation.json</code>, listo para el juego. Solo se mueve la capa <b>seleccionada</b> en la lista (tocar otra pieza en el lienzo ya no la roba). Arrastra la seleccionada para moverla y usa la <b>manivela</b> (línea + círculo) para girarla suave.</p>
   <div class="v10bar">
     <button id="v10Undo">↩ Deshacer</button><button id="v10Redo">↪ Rehacer</button>
@@ -2076,6 +2076,7 @@ let v10={mode:"piezas",name:"mi personaje",animName:"idle",fps:12,stageW:1280,st
   cur:0,sel:null,layers:[],frames:[{name:"pose 1",anim:"idle",dur:1,state:{}}],
   playing:false,timer:null};
 let v10Imgs={}; // id -> {img,w,h,name,src}
+let v13FrozenView=null; // v13: encuadre fijo mientras se arrastra/gira
 let v10Seq=1, v10UndoStack=[], v10RedoStack=[], v10PendingSnap=null;
 const v10Cv=document.getElementById("v10Stage"), v10Cx=v10Cv.getContext("2d");
 function v10El(id){ return document.getElementById(id); }
@@ -2128,12 +2129,12 @@ function v10PushHistory(){
   v10RedoStack=[];
 }
 function v10Undo(){
-  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v12."); return; }
+  if(!v10UndoStack.length){ v10Note("Nada que deshacer en el editor v13."); return; }
   v10RedoStack.push(v10Snapshot()); v10Restore(v10UndoStack.pop());
   v10Note("↩ Deshecho.");
 }
 function v10Redo(){
-  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v12."); return; }
+  if(!v10RedoStack.length){ v10Note("Nada que rehacer en el editor v13."); return; }
   v10UndoStack.push(v10Snapshot()); v10Restore(v10RedoStack.pop());
   v10Note("↪ Rehecho.");
 }
@@ -2153,29 +2154,43 @@ function v10BindHistory(el){
     v10PendingSnap=null; v10Autosave();
   });
 }
-function v12View(){
+// v13: tres resoluciones separadas y sin mezclarse.
+//  a) Lógica: stageW/stageH y st.x/st.y/st.scale/st.rot. Esto manda y es lo que se exporta.
+//  b) Recortada: el rectángulo sin transparente (trim) dentro del atlas. Solo empaque.
+//  c) Pantallita: v10Cv.width/height y el fit/ox/oy de aquí. Solo cómo se ve.
+// Cambiar Real/Comprimida o el tamaño de la pantallita solo cambia (c): nunca (a) ni la exportación.
+function v13UnionBounds(){
+  // Unión del dibujo real (sin transparente) de TODAS las poses/frames, no solo el actual:
+  // así Comprimida no se reencuadra en cada frame durante Play ni al cambiar de pose.
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9,found=false;
+  for(const fr of v10.frames){
+    for(const layer of v10.layers){
+      const im=v10Imgs[layer.imgId]; if(!im) continue;
+      const st=fr.state[layer.id]||v10DefSt(); if(!st.visible) continue;
+      const tr=v11Trim(im), a=st.rot*Math.PI/180, cos=Math.cos(a), sin=Math.sin(a);
+      const sx=st.scale*(st.flip?-1:1), sy=st.scale;
+      [[tr.x-im.w/2,tr.y-im.h/2],[tr.x+tr.w-im.w/2,tr.y-im.h/2],
+       [tr.x-im.w/2,tr.y+tr.h-im.h/2],[tr.x+tr.w-im.w/2,tr.y+tr.h-im.h/2]].forEach(([lx,ly])=>{
+        const wx=st.x+lx*sx*cos-ly*sy*sin, wy=st.y+lx*sx*sin+ly*sy*cos;
+        minX=Math.min(minX,wx);maxX=Math.max(maxX,wx);minY=Math.min(minY,wy);maxY=Math.max(maxY,wy);found=true;
+      });
+    }
+  }
+  return found?{minX:minX,minY:minY,maxX:maxX,maxY:maxY}:null;
+}
+function v13View(){
+  if(v13FrozenView) return v13FrozenView; // durante el arrastre el encuadre no se mueve bajo el dedo
   const realFit=Math.min(v10Cv.width/v10.stageW, v10Cv.height/v10.stageH);
   if(v10.viewMode!=="comprimida"||!v10.layers.length)
     return {fit:realFit,ox:v10Cv.width/2,oy:v10Cv.height/2};
-  // Comprimida: encuadra solo el dibujo real (bbox sin transparente) del frame actual.
-  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9,found=false;
-  for(const layer of v10.layers){
-    const im=v10Imgs[layer.imgId]; if(!im) continue;
-    const st=v10CurSt(layer); if(!st.visible) continue;
-    const tr=v11Trim(im), a=st.rot*Math.PI/180, cos=Math.cos(a), sin=Math.sin(a);
-    const sx=st.scale*(st.flip?-1:1), sy=st.scale;
-    [[tr.x-im.w/2,tr.y-im.h/2],[tr.x+tr.w-im.w/2,tr.y-im.h/2],
-     [tr.x-im.w/2,tr.y+tr.h-im.h/2],[tr.x+tr.w-im.w/2,tr.y+tr.h-im.h/2]].forEach(([lx,ly])=>{
-      const wx=st.x+lx*sx*cos-ly*sy*sin, wy=st.y+lx*sx*sin+ly*sy*cos;
-      minX=Math.min(minX,wx);maxX=Math.max(maxX,wx);minY=Math.min(minY,wy);maxY=Math.max(maxY,wy);found=true;
-    });
-  }
-  if(!found) return {fit:realFit,ox:v10Cv.width/2,oy:v10Cv.height/2};
-  const bw=Math.max(1,maxX-minX), bh=Math.max(1,maxY-minY);
-  const fit=Math.min((v10Cv.width-110)/bw,(v10Cv.height-130)/bh);
-  const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  const b=v13UnionBounds();
+  if(!b) return {fit:realFit,ox:v10Cv.width/2,oy:v10Cv.height/2};
+  const bw=Math.max(1,b.maxX-b.minX), bh=Math.max(1,b.maxY-b.minY);
+  const fit=Math.min(Math.max(1,v10Cv.width-110)/bw,Math.max(1,v10Cv.height-130)/bh);
+  const cx=(b.minX+b.maxX)/2, cy=(b.minY+b.maxY)/2;
   return {fit:fit,ox:v10Cv.width/2-cx*fit,oy:(v10Cv.height+44)/2-cy*fit};
 }
+function v12View(){ return v13View(); } // nombre viejo, misma vista (compatibilidad interna)
 function v10Fit(){ return v12View().fit; }
 function v10DrawFrameLayers(fi,alphaMul){
   const view=v12View(), fit=view.fit, cx=view.ox, cy=view.oy;
@@ -2419,7 +2434,7 @@ v10El("v11AnimName").addEventListener("input",e=>{
 });
 v10El("v12ViewMode").onchange=e=>{ v10.viewMode=e.target.value; v10Draw(); v10Autosave();
   v10Note(v10.viewMode==="comprimida"
-    ? "Vista comprimida: se encuadra el dibujo sin espacio vacío y la manija queda alcanzable."
+    ? "Vista comprimida: encuadre fijo con la unión de todas tus poses, sin reencuadrar por frame. Solo cambia cómo lo ves; no cambia coordenadas ni exportación."
     : "Vista real: escena completa a su resolución, con todo el espacio vacío."); };
 v10BindHistory(v10El("v11AnimName"));
 v10El("v11LayerGroup").addEventListener("input",e=>{
@@ -2587,7 +2602,10 @@ v10Cv.addEventListener("pointerdown",e=>{
     const hp=v11HandlePos(sel);
     if(hp && Math.hypot(p.x-hp.x,p.y-hp.y)<=28){
       v10Stop(); v10PendingSnap=v10Snapshot();
-      v10Drag={id:sel.id,rotate:true,view:v12View()};
+      const view=v12View(), st=v10CurSt(sel);
+      v13FrozenView=view; // encuadre fijo todo el giro: la manija no se mueve sola
+      v10Drag={id:sel.id,rotate:true,view:view,startRot:st.rot,
+        startAngle:Math.atan2(p.y-(view.oy+st.y*view.fit),p.x-(view.ox+st.x*view.fit))*180/Math.PI};
       try{ v10Cv.setPointerCapture(e.pointerId); }catch(err){}
       e.preventDefault(); return;
     }
@@ -2603,6 +2621,7 @@ v10Cv.addEventListener("pointerdown",e=>{
   v10Stop();
   v10PendingSnap=v10Snapshot();
   const st=v10CurSt(layer), view=v12View(), fit=view.fit;
+  v13FrozenView=view; // encuadre fijo todo el arrastre
   v10Drag={id:layer.id,dx:p.x-(view.ox+st.x*fit),
            dy:p.y-(view.oy+st.y*fit),
            view:view,start:Object.fromEntries(v11GroupLayers(layer).map(l=>[l.id,{x:v10CurSt(l).x,y:v10CurSt(l).y}]))};
@@ -2614,10 +2633,20 @@ v10Cv.addEventListener("pointermove",e=>{
   const layer=v10.layers.find(l=>l.id===v10Drag.id); if(!layer) return;
   const p=v10StagePos(e), view=v10Drag.view||v12View(), fit=view.fit, st=v10CurSt(layer);
   if(v10Drag.rotate){
+    // v13: giro por DIFERENCIA desde donde agarraste la manija, no por ángulo absoluto.
+    // Tocar/soltar sin mover = diferencia 0 = Rotación intacta, en Real y en Comprimida,
+    // esté la manija sobre el centro de la capa completa o sobre el dibujo recortado.
+    // El centro sale de la vista congelada (fit/ox/oy), así la escala/offset de la
+    // pantallita se cancelan: solo cuenta cuánto giró tu dedo alrededor del centro lógico.
     const cx=view.ox+st.x*fit, cy=view.oy+st.y*fit;
-    let deg=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI+90;
-    deg=((deg+180)%360+360)%360-180;
-    st.rot=Math.round(deg);
+    const ang=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI;
+    let delta=((ang-v10Drag.startAngle+180)%360+360)%360-180;
+    if(delta===0){ st.rot=v10Drag.startRot; }
+    else{
+      let deg=v10Drag.startRot+delta;
+      deg=((deg+180)%360+360)%360-180;
+      st.rot=Math.round(deg*100)/100;
+    }
     v10SyncSel(); v10Draw(); e.preventDefault(); return;
   }
   const nx=Math.round((p.x-v10Drag.dx-view.ox)/fit);
@@ -2632,7 +2661,7 @@ v10Cv.addEventListener("pointermove",e=>{
 });
 function v10DragEnd(){
   if(!v10Drag) return;
-  v10Drag=null;
+  v10Drag=null; v13FrozenView=null; v10Draw(); // reencuadra la vista si la pieza salió de la unión; lo lógico no cambia
   if(v10PendingSnap && v10PendingSnap!==v10Snapshot()){
     v10UndoStack.push(v10PendingSnap);
     if(v10UndoStack.length>50) v10UndoStack.shift();
@@ -2658,11 +2687,15 @@ function v10Pack(items){ // items: [{key,w,h}]
   }
   return {W:W,H:y+rowH+pad,rects:rects};
 }
+// v13: matriz SOLO con datos lógicos (st) y el origen recortado (trim).
+// No lee viewMode, ni fit/ox/oy, ni el tamaño de la pantallita: exportar en Real o en
+// Comprimida, con cualquier preview, da el mismo tamaño y la misma posición.
 function v10Matrix(st,im){
   const a0=st.rot*Math.PI/180, sx=st.scale*(st.flip?-1:1), sy=st.scale;
   const a=Math.cos(a0)*sx, b=Math.sin(a0)*sx, c=-Math.sin(a0)*sy, d=Math.cos(a0)*sy;
   const tr=im.trim||{x:0,y:0,w:im.w,h:im.h};
-  // el sprite recortado empieza en (tr.x,tr.y) del lienzo original
+  // el sprite recortado empieza en (tr.x,tr.y) del lienzo original: ese origen se
+  // compensa exacto aquí, para que recortar el espacio muerto no mueva ni escale la pieza
   return [a,b,c,d,
     st.x+a*(tr.x-im.w/2)+c*(tr.y-im.h/2),
     st.y+b*(tr.x-im.w/2)+d*(tr.y-im.h/2)];
@@ -2708,7 +2741,7 @@ function v10Build(){
       const r=pack.rects[id];
       return {SPRITE:{name:spriteName[id],x:r.x,y:r.y,w:r.w,h:r.h,rotated:false}};
     })},
-    meta:{app:"Editor Spritemaps v12",version:"12",image:"spritemap1.png",
+    meta:{app:"Editor Spritemaps v13",version:"13",image:"spritemap1.png",
           format:"RGBA8888",size:{w:pack.W,h:pack.H},resolution:"1"}};
   const leafName=id=>"pieza "+spriteName[id];
   const rootName=(v10.name||"mi personaje")+" root";
@@ -2779,25 +2812,25 @@ v10El("v10ToViewer").onclick=()=>{
   const r=applyLoadedSpritemap(built.atlas,built.anim,{url:url,w:built.W,h:built.H});
   if(r.ok){
     showMode("view"); showTab("map");
-    smLoadNote("✅ Tu spritemap del editor v12 cargado en el visor: "+SPRITES.length+
+    smLoadNote("✅ Tu spritemap del editor v13 cargado en el visor: "+SPRITES.length+
       " partes, "+TOTAL_FRAMES+" frames. Dale Play abajo para verlo armado.");
     v10Note("✅ Cargado en Visualizadores → Spritemaps. Dale Play para verlo como en el juego: animaciones: "+v12Sections().map(x=>x.name+" ("+x.count+")").join(", ")+".");
     document.getElementById("smAnimCanvas").scrollIntoView({behavior:"smooth"});
   }else v10Note("❌ No se pudo cargar en el visor: "+r.error);
 };
 // Proyecto: guardar / abrir / autoguardar
-function v10Serialize(){
+function v10Serialize(appTag){
   const imgs={};
   Object.keys(v10Imgs).forEach(id=>{
     const im=v10Imgs[id];
     imgs[id]={name:im.name,src:im.src,w:im.w,h:im.h};
   });
-  v12NormalizeFrames(); return JSON.stringify({app:"editor-spritemaps-v12",project:JSON.parse(v10Snapshot()),
+  v12NormalizeFrames(); return JSON.stringify({app:appTag||"editor-spritemaps-v13",project:JSON.parse(v10Snapshot()),
                          imgs:imgs,seq:v10Seq});
 }
 function v10LoadProject(json){
   const o=JSON.parse(json);
-  if(!o||!["editor-spritemaps-v12","editor-spritemaps-v11","editor-spritemaps-v10"].includes(o.app)||!o.project) throw new Error("no es un proyecto del editor");
+  if(!o||!["editor-spritemaps-v13","editor-spritemaps-v12","editor-spritemaps-v11","editor-spritemaps-v10"].includes(o.app)||!o.project) throw new Error("no es un proyecto del editor");
   const ids=Object.keys(o.imgs||{});
   return Promise.all(ids.map(id=>new Promise(res=>{
     const d=o.imgs[id], im=new Image();
@@ -2814,12 +2847,12 @@ let v10SaveTimer=null;
 function v10Autosave(){
   clearTimeout(v10SaveTimer);
   v10SaveTimer=setTimeout(()=>{
-    try{ localStorage.setItem("v12-project",v10Serialize()); }catch(e){}
+    try{ localStorage.setItem("v13-project",v10Serialize()); localStorage.setItem("v12-project",v10Serialize("editor-spritemaps-v12")); }catch(e){} // la copia v12 lleva su etiqueta: volver a la página v12 no pierde el proyecto
   },400);
 }
 v10El("v10SaveProj").onclick=()=>{
   downloadBlob(new Blob([v10Serialize()],{type:"application/json"}),
-               v10SafeName()+"-proyecto-v12.json");
+               v10SafeName()+"-proyecto-v13.json");
   v10Note("⬇ Proyecto guardado con sus imágenes adentro.");
 };
 v10El("v10InProj").onchange=e=>{
@@ -2827,7 +2860,7 @@ v10El("v10InProj").onchange=e=>{
   const r=new FileReader();
   r.onload=()=>{ v10LoadProject(r.result)
     .then(()=>v10Note("✅ Proyecto abierto: "+v10.layers.length+" capa(s), "+v10.frames.length+" frame(s)."))
-    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor v12.")); };
+    .catch(()=>v10Note("❌ Ese archivo no es un proyecto del editor (v10-v13).")); };
   r.readAsText(f);
 };
 v10El("v10New").onclick=()=>{
@@ -2873,7 +2906,7 @@ v10El("v10Demo").onclick=()=>{
 // Arranque: restaura autoguardado si existe
 v10SyncInputs(); v10Refresh();
 try{
-  const saved=localStorage.getItem("v12-project")||localStorage.getItem("v11-project")||localStorage.getItem("v10-project");
+  const saved=localStorage.getItem("v13-project")||localStorage.getItem("v12-project")||localStorage.getItem("v11-project")||localStorage.getItem("v10-project");
   if(saved) v10LoadProject(saved).then(()=>{
     if(v10.layers.length)
       v10Note("↩ Proyecto autoguardado restaurado: "+v10.layers.length+
@@ -2884,8 +2917,8 @@ try{
 window.__v10={get state(){return v10;},imgs:v10Imgs,addImages:v10AddImages,
   build:v10Build,pack:v10Pack,matrix:v10Matrix,undo:v10Undo,redo:v10Redo,
   serialize:v10Serialize,loadProject:v10LoadProject,refresh:v10Refresh,
-  trim:v11Trim,showMode:showMode,sections:v12Sections,totalText:v12TotalText,view:v12View,addFrame:v12AddFrame,normalize:v12NormalizeFrames};
-window.__v11=window.__v10; window.__v12=window.__v10;
+  trim:v11Trim,showMode:showMode,sections:v12Sections,totalText:v12TotalText,view:v12View,unionBounds:v13UnionBounds,addFrame:v12AddFrame,normalize:v12NormalizeFrames};
+window.__v11=window.__v10; window.__v12=window.__v10; window.__v13=window.__v10;
 
 </script>
 </body>
